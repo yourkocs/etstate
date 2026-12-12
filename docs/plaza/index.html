@@ -220,6 +220,10 @@ body.fvmode .wrap{max-width:1400px}
 .fvi .fvm{font-size:14px;padding:7px 10px;min-height:38px}
 .fvi.pt{border-color:var(--accent)}
 .fvroute{display:flex;flex-direction:column;gap:10px}
+.fvtrip{display:flex;flex-direction:column;gap:10px;padding-top:4px}.fvtrip+.fvtrip{border-top:1px solid var(--line);padding-top:18px;margin-top:6px}
+.fvtrip h3{font-size:17px;color:var(--fg);font-weight:700}.fvtrip h3 .sub{font-weight:500}.fvtrip.past .fvno{background:var(--mute)}
+.fvgoal{display:flex;align-items:center;gap:10px;background:var(--accent-soft);border-radius:10px;padding:8px 12px}.fvgoal span{flex:none;font-size:12.5px;font-weight:700;color:var(--accent)}.fvgoal input{border:0;background:transparent;padding:4px 0;font-weight:600}
+.fvgl{font-size:13.5px;color:var(--mute)}.fvgl b{color:var(--accent);margin-right:6px}
 .fvrow{flex-direction:row!important;align-items:center;gap:12px}.fvrow .g{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .fvrow .t{font-weight:700;font-size:16px}.fvrow .m{font-size:13px;color:var(--mute)}.fvrow .m b{color:var(--fg);font-variant-numeric:tabular-nums}
 .fvrow .w{font-size:13px;color:var(--crit);font-weight:600}
@@ -523,15 +527,23 @@ function fvItem(p,id,label,how,why,pt){ const on=!!(p.checks||{})[id];
 function fvCheck(p){ const f=p.fv, pr=fvProg(p); let g='', h='<div class="fvph"><h3>현장 체크 '+pr[0]+' / '+pr[1]+'</h3><div class="bar"><i style="width:'+(pr[1]?Math.round(pr[0]/pr[1]*100):0)+'%"></i></div></div>';
   if((f.points||[]).length) h+='<div class="fvg">이 물건에서 꼭 볼 것</div>'+f.points.map((t,i)=>fvItem(p,'x'+(i+1),t,'','',1)).join('');
   (f.checks||[]).forEach(c=>{ if(c[1]!==g){ g=c[1]; h+='<div class="fvg">'+esc(g)+'</div>'; } h+=fvItem(p,c[0],c[2],c[4],c[3]); });
-  h+='<label class="f">현장 메모 (시세, 중개사 의견, 점유 상황)<textarea id="vn" data-save="visitNote">'+esc(p.visitNote||'')+'</textarea></label>'+photoBox(p)+
+  h+='<label class="f" style="max-width:200px">임장 날짜<input id="vd" type="date" value="'+esc(p.visitDate||'')+'" data-save="visitDate"></label><label class="f">현장 메모 (시세, 중개사 의견, 점유 상황)<textarea id="vn" data-save="visitNote">'+esc(p.visitNote||'')+'</textarea></label>'+photoBox(p)+
    '<div class="row"><button class="btn pri" data-act="to-bid">임장 완료, 입찰 검토로</button><button class="btn" data-act="fv-full">의견·기본 화면 보기</button></div><div style="height:64px"></div>';
   return h; }
-function fieldDetail(p){ const l=fvList(), f=p.fv;
-  return '<div class="fvnav"><button class="btn back" data-act="back">목록</button><div class="fvchips">'+l.map(x=>{ const pr=fvProg(x); return '<button data-open="'+x.id+'" class="'+(x.id===p.id?'cur':'')+(pr[1]&&pr[0]===pr[1]?' all':'')+'"'+(x.id===p.id?' aria-current="true"':'')+'><i>'+esc(x.fv.order)+'</i>'+esc(x.fv.short||x.fv.title||'')+'</button>'; }).join('')+'</div></div>'+
+function fieldDetail(p){ const l=fvList().filter(x=>(x.visitDate||'')===(p.visitDate||'')), f=p.fv, goal=((S.trips||{})[p.visitDate||'none']||{}).goal;
+  return '<div class="fvnav"><button class="btn back" data-act="back">목록</button><div class="fvchips">'+l.map(x=>{ const pr=fvProg(x); return '<button data-open="'+x.id+'" class="'+(x.id===p.id?'cur':'')+(pr[1]&&pr[0]===pr[1]?' all':'')+'"'+(x.id===p.id?' aria-current="true"':'')+'><i>'+esc(x.fv.order)+'</i>'+esc(x.fv.short||x.fv.title||'')+'</button>'; }).join('')+'</div></div>'+(goal?'<p class="fvgl"><b>'+fvDay(p.visitDate)+'</b> '+esc(goal)+'</p>':'')+
    '<div class="fvcols"><div class="fvcol" data-keep="i"><div class="fvhead"><span class="fvno">'+esc(f.order)+'</span><div><h2>'+esc(f.title||p.caseNo)+'</h2></div></div>'+fvInfo(p)+'</div><div class="fvcol" data-keep="c">'+fvCheck(p)+'</div></div>'; }
-function fvRoute(l){ const d=(l[0]&&l[0].visitDate)||'';
-  return '<div class="row between"><h2>임장 동선 '+l.length+'곳</h2><span class="sub">'+(d?esc(d)+' · ':'')+'순서대로 누르면 한 화면에 정보와 체크리스트가 같이 나옵니다</span></div><div class="fvroute">'+l.map(p=>{ const f=p.fv, pr=fvProg(p), w=[f.occ,f.hug].filter(t=>/⚠|명도 대상/.test(t||'')).map(t=>String(t).replace(/^⚠\s*/,''));
-    return '<button class="card fvrow" data-open="'+p.id+'"><span class="fvno">'+esc(f.order)+'</span><div class="g"><div class="t">'+esc(f.title||'')+' <span class="sub">'+esc(f.spec||'')+'</span></div><div class="m">'+esc(p.addr||'')+'</div><div class="m">최저 <b>'+esc(f.min||'-')+'</b> · 시세 <b>'+esc(f.market||'-')+'</b> · 예상 차익 <b>'+esc(f.gain||'-')+'</b></div><div class="m">'+esc(f.court||'')+' · '+esc(f.station||'')+'</div>'+w.map(t=>'<div class="w">'+esc(t)+'</div>').join('')+'</div><span class="pill '+(pr[1]&&pr[0]===pr[1]?'good':pr[0]?'acc':'')+'">'+pr[0]+' / '+pr[1]+'</span></button>'; }).join('')+'</div>'; }
+const WD=['일','월','화','수','목','금','토'];
+function fvDay(d){ if(!d) return '날짜 미정'; const t=new Date(d+'T00:00:00+09:00'); if(isNaN(t)) return esc(d); const n=Math.round((Date.parse(d)-Date.parse(today()))/864e5);
+  return (+d.slice(5,7))+'월 '+(+d.slice(8,10))+'일 ('+WD[new Date(Date.parse(d)).getUTCDay()]+')'+(n===0?' · 오늘':n===1?' · 내일':n>1?' · '+n+'일 뒤':' · 다녀옴'); }
+function fvGroups(l){ const g={}; l.forEach(p=>{ const d=p.visitDate||''; (g[d]=g[d]||[]).push(p); }); const t=today();
+  return Object.keys(g).sort((a,b)=>{ const fa=a&&a>=t, fb=b&&b>=t; if(!a||!b) return a?-1:b?1:0; if(fa!==fb) return fa?-1:1; return fa?(a<b?-1:1):(a<b?1:-1); }).map(d=>[d,g[d]]); }
+function fvRoute(l){
+  return '<div class="row between"><h2>임장</h2><span class="sub">날짜별로 묶어 보여 줍니다. 물건을 누르면 한 화면에 정보와 체크리스트가 같이 나옵니다</span></div>'+fvGroups(l).map(([d,ps])=>{ const past=d&&d<today(), tot=ps.reduce((a,p)=>{ const pr=fvProg(p); return [a[0]+pr[0],a[1]+pr[1]]; },[0,0]);
+    return '<section class="fvtrip'+(past?' past':'')+'"><div class="row between"><h3>'+fvDay(d)+' <span class="sub">'+ps.length+'곳</span></h3><span class="pill '+(tot[1]&&tot[0]===tot[1]?'good':'')+'">체크 '+tot[0]+' / '+tot[1]+'</span></div>'+
+     '<label class="fvgoal"><span>임장 목적</span><input type="text" id="trip-'+esc(d||'none')+'" data-trip="'+esc(d||'none')+'" maxlength="120" value="'+esc(((S.trips||{})[d||'none']||{}).goal||'')+'" placeholder="예: 3개월 안에 팔 수 있는 급매가와 실제 점유 확인"></label>'+
+     '<div class="fvroute">'+ps.map(p=>{ const f=p.fv, pr=fvProg(p), w=[f.occ,f.hug].filter(t=>/⚠|명도 대상/.test(t||'')).map(t=>String(t).replace(/^⚠\s*/,''));
+    return '<button class="card fvrow" data-open="'+p.id+'"><span class="fvno">'+esc(f.order)+'</span><div class="g"><div class="t">'+esc(f.title||'')+' <span class="sub">'+esc(f.spec||'')+'</span></div><div class="m">'+esc(p.addr||'')+'</div><div class="m">최저 <b>'+esc(f.min||'-')+'</b> · 시세 <b>'+esc(f.market||'-')+'</b> · 예상 차익 <b>'+esc(f.gain||'-')+'</b></div><div class="m">'+esc(f.court||'')+' · '+esc(f.station||'')+'</div>'+w.map(t=>'<div class="w">'+esc(t)+'</div>').join('')+'</div><span class="pill '+(pr[1]&&pr[0]===pr[1]?'good':pr[0]?'acc':'')+'">'+pr[0]+' / '+pr[1]+'</span></button>'; }).join('')+'</div></section>'; }).join(''); }
 function fvFit(){ const c=document.querySelector('#app .fvcols'); document.body.classList.toggle('fvmode',!!c); if(!c) return;
   const wide=window.matchMedia('(min-width:740px)').matches; c.classList.toggle('fit',wide);
   if(!wide){ c.style.height=''; return; } c.style.height=Math.max(320,window.innerHeight-(c.getBoundingClientRect().top+window.scrollY)-10)+'px'; }
@@ -727,6 +739,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('change',e=>{ const t=e.target,id=S.open;
+  if(t.dataset&&t.dataset.trip){ const k=t.dataset.trip, g={goal:t.value.trim().slice(0,120),by:S.me||'',at:Date.now()}; S.trips=Object.assign({},S.trips,{[k]:g}); if(db) db.doc('trips/'+k).set(g).catch(fail); return; }
   if(t.dataset&&t.dataset.recall){ S.recAll=t.checked; S.recSeg=null; return render(true); }
   if(t.id==='photo-in'){ const f=[...(t.files||[])]; t.value=''; if(!f.length) return; if(!id||!S.props[id]){ S.err='물건을 연 상태에서 사진을 추가해 주세요.'; return render(true); } addPhotos(f); return; }
   if(!id||!S.props[id]) return;
@@ -794,6 +807,7 @@ async function start(){
     /* 매각기일이 지난 추천은 목록에서 빼고 저장소에서도 지웁니다 */
     old.forEach(r=>{ if(!PURGED[r.id]){ PURGED[r.id]=1; db.doc('recs/'+r.id).delete().catch(()=>{}); } });
     S.recs=all.filter(r=>!recPast(t)(r)); render(); },bad);
+  db.collection('trips').onSnapshot(s=>{ S.trips={}; s.docs.forEach(d=>{S.trips[d.id]=d.data()||{};}); render(); },()=>{});
   db.collection('members').onSnapshot(s=>{ S.members=s.docs.map(d=>d.id); S.mnames={}; s.docs.forEach(d=>{ const n=(d.data()||{}).name; if(n) S.mnames[d.id]=String(n).slice(0,12); }); S.mloaded=true; names(S.members); render(); },bad);
 }
 render(true); start().then(()=>{ if(!S.gate&&!guideSeen()) guideGo(0); });
