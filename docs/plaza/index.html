@@ -1,4 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.fvst{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}.txwho{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}.txout{margin:14px 0 10px;border-top:1px solid var(--line,#e3e3e0)}.txout>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line,#e3e3e0)}.txout dt{color:inherit}.txout dt small{display:block;opacity:.65;font-size:12px}.txout dd{margin:0;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}.txout .hl dt,.txout .hl dd{font-weight:700;font-size:17px}.tw{overflow-x:auto}.txcmp{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.txcmp th,.txcmp td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line,#e3e3e0);white-space:nowrap;font-variant-numeric:tabular-nums}.txcmp th:first-child{text-align:left}.txcmp thead th{font-weight:500;opacity:.7;font-size:12.5px}@media(max-width:480px){.txcmp{font-size:13px}.txcmp th,.txcmp td{padding:7px 4px}}.txcmp tr.cur{background:rgba(0,0,0,.045)}.txnote{margin:10px 0 0;padding-left:18px;font-size:13px;opacity:.8;line-height:1.55}.txnote li{margin:3px 0}
+</style></head><body>
 <title>부동산광장</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
@@ -380,7 +381,7 @@ function render(force){
   $('nav').innerHTML=TABS.map(([k,l])=>{ let c='';
     if(k==='rec'){ const bd=batchDay(); c='<span class="cnt">'+recBase().filter(r=>(!hasPrefs()||isMine(r))&&isNew(r,bd)).length+'</span>'; }
     if(k==='follow') c='<span class="cnt">'+by(['done','pass']).length+'</span>';
-    if(k==='review'||k==='visit'||k==='bid'){ const n=by([k]).length,h=hot([k]); c='<span class="cnt'+(h?' hot':'')+'">'+(h||n)+'</span>'; }
+    if(k==='review'||k==='visit'||k==='bid'){ const n=k==='visit'?list.filter(p=>p.stage==='visit'||fvHas(p)).length:by([k]).length,h=hot([k]); c='<span class="cnt'+(h?' hot':'')+'">'+(h||n)+'</span>'; }
     return '<button data-tab="'+k+'"'+(gstep>=0&&GUIDE[gstep][0]===k?' class="spot"':'')+' aria-current="'+(S.tab===k)+'">'+l+c+'</button>'; }).join('');
   $('who').innerHTML=S.live?('<i>'+esc((nm(S.me)||'나').slice(0,1))+'</i><span>'+esc(nm(S.me))+' <small>멤버 '+S.members.length+'명</small></span>'):(S.ready?'<small>미리보기 (저장 안 됨)</small>':'');
   let h=S.err?'<div class="alert">'+esc(S.err)+'</div>':''; S.err=''; if(S.ok){ h+='<div class="alert ok" role="status">'+esc(S.ok)+'</div>'; S.ok=''; }
@@ -421,8 +422,8 @@ function card0(p){
    '<div><div class="ttl">'+esc(p.addr||'주소 미입력')+'</div><div class="meta">'+esc(p.caseNo||'')+(isAuc(p)?' · 매각 '+esc(p.saleDate||'미정')+' · 유찰 '+(p.fails||0)+'회':'')+' '+(isAuc(p)?dday(p):'')+who(p)+'</div></div>'+metrics(p,false)+'</button>';
 }
 function listView(tab,by){
-  const fv=tab==='visit'?fvList():[]; if(fv.length&&by([tab]).length===fv.length) return fvRoute(fv);
-  const all=by([tab]).filter(p=>!fvOn(p)), cur=all.filter(useOK); let h=fv.length?fvRoute(fv):'';
+  const fv=tab==='visit'?fvList():[]; if(fv.length&&!by([tab]).some(p=>!p.fv)) return fvRoute(fv);
+  const all=by([tab]).filter(p=>!(tab==='visit'&&fvHas(p))); if(tab!=='review'&&all.length&&!all.some(useOK)){ S.use='all'; } const cur=all.filter(useOK); let h=fv.length?fvRoute(fv):'';
   const title={review:'광장에 올라온 물건',visit:'임장할 물건',bid:'입찰·계약 검토 중인 물건'}[tab];
   h+='<div class="row between"><h2>'+title+'</h2>'+(tab==='review'?'<button class="btn pri" data-act="add">광장에 물건 올리기</button>':'')+'</div>';
   if(tab==='review'&&S.adding) h+=propForm({});
@@ -518,8 +519,10 @@ function nplPrep(p,n){ const pl=p.nplPlan||{}, pr=p.nplPrep||{}, ded=pl.deducts|
    '<label class="f">통화 메모 (날짜, 상대 반응, 다음 할 일)<textarea id="np-memo" data-np="memo">'+esc(pr.memo||'')+'</textarea></label></section>';
   return h; }
 /* ---------- 임장 화면 (태블릿: 한 화면에 한 물건) ---------- */
-const fvOn=p=>!!(p&&p.fv&&p.stage==='visit');
-const fvList=()=>Object.entries(S.props).map(([id,p])=>Object.assign({id},p)).filter(fvOn).sort((a,b)=>(+a.fv.order||99)-(+b.fv.order||99));
+const fvHas=p=>!!(p&&p.fv&&['visit','bid','done','pass'].includes(p.stage));
+const fvOn=p=>fvHas(p)&&(p.stage==='visit'||S.tab==='visit');
+const fvSt=p=>p.stage==='bid'?['acc','입찰 검토']:p.stage==='done'?[p.outcome==='acquired'?'good':'','입찰 결과 '+(p.outcome==='acquired'?'취득':'확정')]:p.stage==='pass'?['','패스']:null;
+const fvList=()=>Object.entries(S.props).map(([id,p])=>Object.assign({id},p)).filter(fvHas).sort((a,b)=>(+a.fv.order||99)-(+b.fv.order||99));
 const fvItems=p=>((p.fv&&p.fv.points)||[]).map((t,i)=>['x'+(i+1),t,0]).concat(((p.fv&&p.fv.checks)||[]).map(c=>[c[0],c[2],0]));
 function fvProg(p){ const ck=p.checks||{}, it=fvItems(p); return [it.filter(c=>ck[c[0]]).length,it.length]; }
 function fvMark(t){ return esc(t).replace(/[✓✗△⚠]/g,m=>'<b class="mk '+({'✓':'ok','✗':'no','△':'so','⚠':'no'}[m])+'">'+m+'</b>'); }
@@ -539,7 +542,7 @@ function fvCheck(p){ const f=p.fv, pr=fvProg(p); let g='', h='<div class="fvph">
   if((f.points||[]).length) h+='<div class="fvg">이 물건에서 꼭 볼 것</div>'+f.points.map((t,i)=>fvItem(p,'x'+(i+1),t,'','',1)).join('');
   (f.checks||[]).forEach(c=>{ if(c[1]!==g){ g=c[1]; h+='<div class="fvg">'+esc(g)+'</div>'; } h+=fvItem(p,c[0],c[2],c[4],c[3]); });
   h+='<label class="f" style="max-width:200px">임장 날짜<input id="vd" type="date" value="'+esc(p.visitDate||'')+'" data-save="visitDate"></label><label class="f">현장 메모 (시세, 중개사 의견, 점유 상황)<textarea id="vn" data-save="visitNote">'+esc(p.visitNote||'')+'</textarea></label>'+photoBox(p,1)+
-   '<div class="row"><button class="btn pri" data-act="to-bid">임장 완료, 입찰 검토로</button><button class="btn" data-act="fv-full">의견·기본 화면 보기</button></div><div style="height:64px"></div>';
+   (p.stage==='visit'?'<div class="row"><button class="btn pri" data-act="to-bid">임장 완료, 입찰 검토로</button><button class="btn" data-act="fv-full">의견·기본 화면 보기</button></div>':'<div class="alert ok">'+esc(fvSt(p)[1])+' 단계로 넘긴 물건입니다. 임장 목록에는 그대로 남습니다.</div><div class="row">'+(p.stage==='bid'?'<button class="btn pri" data-act="go-bid">입찰·계약 탭에서 보기</button><button class="btn" data-act="bid-undo">입찰 검토 취소</button>':'')+'<button class="btn" data-act="fv-full">의견·기본 화면 보기</button></div>')+'<div style="height:64px"></div>';
   return h; }
 function fieldDetail(p){ const l=fvList().filter(x=>(x.visitDate||'')===(p.visitDate||'')), f=p.fv, goal=((S.trips||{})[p.visitDate||'none']||{}).goal;
   return '<div class="fvnav"><button class="btn back" data-act="back">목록</button><div class="fvchips">'+l.map(x=>{ const pr=fvProg(x); return '<button data-open="'+x.id+'" class="'+(x.id===p.id?'cur':'')+(pr[1]&&pr[0]===pr[1]?' all':'')+'"'+(x.id===p.id?' aria-current="true"':'')+'><i>'+esc(x.fv.order)+'</i>'+esc(x.fv.short||x.fv.title||'')+'</button>'; }).join('')+'</div></div>'+(goal?'<p class="fvgl"><b>'+fvDay(p.visitDate)+'</b> '+esc(goal)+'</p>':'')+
@@ -554,11 +557,63 @@ function fvRoute(l){
     return '<section class="fvtrip'+(past?' past':'')+'"><div class="row between"><h3>'+fvDay(d)+' <span class="sub">'+ps.length+'곳</span></h3><span class="pill '+(tot[1]&&tot[0]===tot[1]?'good':'')+'">체크 '+tot[0]+' / '+tot[1]+'</span></div>'+
      '<label class="fvgoal"><span>임장 목적</span><input type="text" id="trip-'+esc(d||'none')+'" data-trip="'+esc(d||'none')+'" maxlength="120" value="'+esc(((S.trips||{})[d||'none']||{}).goal||'')+'" placeholder="예: 3개월 안에 팔 수 있는 급매가와 실제 점유 확인"></label>'+
      '<div class="fvroute">'+ps.map(p=>{ const f=p.fv, pr=fvProg(p), w=[f.occ,f.hug].filter(t=>/⚠|명도 대상/.test(t||'')).map(t=>String(t).replace(/^⚠\s*/,''));
-    return '<button class="card fvrow" data-open="'+p.id+'"><span class="fvno">'+esc(f.order)+'</span><div class="g"><div class="t">'+esc(f.title||'')+' <span class="sub">'+esc(f.spec||'')+'</span></div><div class="m">'+esc(p.addr||'')+'</div><div class="m">최저 <b>'+esc(f.min||'-')+'</b> · 시세 <b>'+esc(f.market||'-')+'</b> · 예상 차익 <b>'+esc(f.gain||'-')+'</b></div><div class="m">'+esc(f.court||'')+' · '+esc(f.station||'')+'</div>'+w.map(t=>'<div class="w">'+esc(t)+'</div>').join('')+'</div><span class="pill '+(pr[1]&&pr[0]===pr[1]?'good':pr[0]?'acc':'')+'">'+pr[0]+' / '+pr[1]+'</span></button>'; }).join('')+'</div></section>'; }).join(''); }
+    return '<button class="card fvrow" data-open="'+p.id+'"><span class="fvno">'+esc(f.order)+'</span><div class="g"><div class="t">'+esc(f.title||'')+' <span class="sub">'+esc(f.spec||'')+'</span></div><div class="m">'+esc(p.addr||'')+'</div><div class="m">최저 <b>'+esc(f.min||'-')+'</b> · 시세 <b>'+esc(f.market||'-')+'</b> · 예상 차익 <b>'+esc(f.gain||'-')+'</b></div><div class="m">'+esc(f.court||'')+' · '+esc(f.station||'')+'</div>'+w.map(t=>'<div class="w">'+esc(t)+'</div>').join('')+'</div><span class="fvst">'+(fvSt(p)?'<span class="pill '+fvSt(p)[0]+'">'+fvSt(p)[1]+'</span>':'')+'<span class="pill '+(pr[1]&&pr[0]===pr[1]?'good':pr[0]?'acc':'')+'">'+pr[0]+' / '+pr[1]+'</span></span></button>'; }).join('')+'</div></section>'; }).join(''); }
 function fvFit(){ const c=document.querySelector('#app .fvcols'); document.body.classList.toggle('fvmode',!!c); if(!c) return;
   const wide=window.matchMedia('(min-width:740px)').matches; c.classList.toggle('fit',wide);
   if(!wide){ c.style.height=''; return; } c.style.height=Math.max(320,window.innerHeight-(c.getBoundingClientRect().top+window.scrollY)-10)+'px'; }
 window.addEventListener('resize',()=>fvFit());
+
+/* 세후 수익 계산 (입찰·계약 탭 전용). 금액은 만원. 2026-12 기준 세율, 참고용 */
+const TXP=[[1400,6,0],[5000,15,126],[8800,24,576],[15000,35,1544],[30000,38,1994],[50000,40,2594],[100000,42,3594],[Infinity,45,6594]];
+const txProg=x=>{ if(x<=0) return 0; const b=TXP.find(r=>x<=r[0]); return x*b[1]/100-b[2]; };
+const txCorp=x=>{ if(x<=0) return 0; return x<=20000?x*0.1:x<=2000000?2000+(x-20000)*0.2:x<=30000000?398000+(x-2000000)*0.22:6558000+(x-30000000)*0.25; };
+const TXW=[['personal','개인'],['trader','매매사업자'],['rental','주택임대사업자'],['corp','법인']];
+const TXH=[['a','1년 미만'],['b','1년 이상 2년 미만'],['c','2년 이상 3년 미만']].concat([3,4,5,6,7,8,9,10,11,12,13,14,15].map(y=>[String(y),y+'년 이상'+(y===15?'':' '+(y+1)+'년 미만')]));
+function txIn(p){ const t=p.tax||{}, b=p.bid||{}; return {who:t.who||'personal',buy:+t.buy||+b.winPrice||+b.ourBid||+b.expPrice||+p.minPrice||0,sell:+t.sell||+p.kb||0,costA:+t.costA||0,costB:+t.costB||0,houses:+t.houses||1,adj:!!t.adj,low:!!t.low,big:!!t.big,hold:t.hold||'a',n:Math.max(1,+t.n||1),other:+t.other||0,year:+t.year||2027,ex1:!!t.ex1,corp5:!!t.corp5}; }
+function txAcq(i,who){ const base=i.buy<=60000?1:i.buy<=90000?Math.round((i.buy*2/30000-3)*10000)/10000:3; let r;
+  if(who==='corp') r=(i.low&&!i.corp5)?base:12; else if(i.low) r=base; else if(i.adj) r=i.houses>=3?12:i.houses===2?8:base; else r=i.houses>=4?12:i.houses===3?8:base;
+  const heavy=r===8||r===12, edu=heavy?0.4:r*0.1, sp=i.big?(r===12?1:r===8?0.6:0.2):0; return {rate:r,total:r+edu+sp,amt:i.buy*(r+edu+sp)/100}; }
+function txCap(i,g,ded){ const y=i.hold==='a'?0:i.hold==='b'?1:i.hold==='c'?2:+i.hold, heavy=i.adj&&i.houses>=2&&!i.low;
+  const ltd=(!heavy&&y>=3)?g*Math.min(30,y*2)/100:0, base=Math.max(0,g-ltd-(ded?250:0)); let add=0, t;
+  if(heavy){ add=i.houses>=3?30:20; if(y>=2&&i.year===2027) add=i.houses>=3?10:5; if(y>=2&&i.year===2028) add=i.houses>=3?15:10; }
+  t=y<1?base*0.7:y<2?base*0.6:txProg(base); if(heavy) t=Math.max(t,txProg(base)+base*add/100);
+  return {tax:t,heavy,add,rate:y<1?'70%':y<2?'60%':'기본세율 6~45%'+(heavy?' + '+add+'%p':''),ltd}; }
+function txCalc(p,who){ const i=txIn(p); who=who||i.who; const acq=txAcq(i,who), n=who==='corp'?1:i.n, gross=i.sell-i.buy, r={who,acq,gross,notes:[]};
+  if(who==='personal'||who==='rental'){ let g=(i.sell-i.buy-acq.amt-i.costA)/n, ex=false;
+    if(who==='personal'&&i.ex1&&i.houses===1&&!['a','b'].includes(i.hold)){ ex=true; g=i.sell>120000?g*(i.sell-120000)/i.sell:0; }
+    const c=txCap(i,g,true); r.base=g*n; r.tax=c.tax*1.1*n; r.how=ex&&i.sell<=120000?'1세대 1주택 비과세':'양도소득세 '+c.rate; r.heavy=c.heavy; }
+  else if(who==='trader'){ const inc=(i.sell-i.buy-acq.amt-i.costA-i.costB)/n, g=(i.sell-i.buy-acq.amt-i.costA)/n; let t=Math.max(0,txProg(i.other+inc)-txProg(i.other)); r.how='종합소득세 기본세율 6~45%';
+    const c=txCap(i,Math.max(0,g),false); if(c.heavy){ const t2=c.tax+Math.max(0,txProg(i.other+inc-g)-txProg(i.other)); if(t2>t){ t=t2; r.how='비교과세 (양도세 방식 '+c.rate+')'; } r.heavy=true; }
+    r.base=inc*n; r.tax=t*1.1*n; }
+  else { const inc=i.sell-i.buy-acq.amt-i.costA-i.costB, add=Math.max(0,i.sell-i.buy-acq.amt-i.costA)*0.2; r.base=inc; r.tax=(Math.max(0,txCorp(i.other+inc)-txCorp(i.other))+add)*1.1; r.how='법인세 10~25% + 주택 양도 추가 20%'; }
+  r.tax=Math.max(0,r.tax); r.net=i.sell-i.buy-acq.amt-i.costA-i.costB-r.tax; r.cash=i.buy+acq.amt+i.costA+i.costB; return r; }
+function taxBox(p){ const i=txIn(p), t=p.tax||{}, r=txCalc(p), w1=v=>{ v=Math.round(v); const m=Math.abs(v), e=Math.floor(m/10000), r=m%10000; return (v<0?'−':'')+(e?e+'억'+(r?' '+r.toLocaleString()+'만':''):r.toLocaleString()+'만'); };
+  const num=(k,l,ph,v)=>'<label class="f">'+l+'<input id="tx-'+k+'" type="number" data-tax="'+k+'" value="'+esc(v===undefined?(t[k]||''):v)+'" placeholder="'+esc(ph||'')+'"></label>';
+  const sel=(k,l,o,v)=>'<label class="f">'+l+'<select id="tx-'+k+'" data-tax="'+k+'">'+o.map(x=>'<option value="'+x[0]+'"'+(String(x[0])===String(v)?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></label>';
+  const chk=(k,l)=>'<label class="chk"><input type="checkbox" id="tx-'+k+'" data-tax="'+k+'"'+(i[k]?' checked':'')+'><span>'+l+'</span></label>';
+  let h='<section class="card taxbox"><h3>세후 수익 계산</h3><p class="sub">입찰·계약 탭에서만 보입니다. 금액은 만원 단위이고, 2026년 12월 기준 세율로 계산한 참고용 추정치입니다.</p>'+
+   '<div class="txwho">'+TXW.map(x=>'<button class="btn'+(i.who===x[0]?' on':'')+'" data-txwho="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><div class="grid">'+
+   num('buy','매입가 (낙찰가)',i.buy)+num('sell','예상 매도가',i.sell||'')+
+   sel('hold','보유 기간',TXH,i.hold)+(i.who==='corp'?'':sel('houses','세대 주택 수 (이 집 포함)',[[1,'1주택'],[2,'2주택'],[3,'3주택'],[4,'4주택 이상']],i.houses))+
+   num('costA','양도세에서 빼 주는 비용','법무비, 중개수수료, 샷시·보일러 교체 등')+num('costB','그 밖의 비용','도배·장판, 명도 합의금, 대출 이자 등')+
+   (i.who==='corp'?'':num('n','공동 명의 인원','1',t.n||''))+(i.who==='trader'||i.who==='corp'?num('other',i.who==='corp'?'법인의 다른 소득 (과세표준)':'1인당 다른 종합소득 (과세표준)','0'):'')+
+   (i.adj&&i.who!=='corp'?sel('year','매도하는 해',[[2026,'2026년'],[2027,'2027년'],[2028,'2028년'],[2029,'2029년 이후']],i.year):'')+'</div>'+
+   chk('adj','조정대상지역 (서울 전역, 경기 과천·광명·분당 등 12곳)')+chk('low','공시가격 1억 원 이하 (취득세 중과 제외)')+chk('big','전용 85㎡ 초과')+
+   (i.who==='personal'&&i.houses===1?chk('ex1','1세대 1주택 비과세 요건 충족 (2년 이상 보유 등)'):'')+(i.who==='corp'?chk('corp5','과밀억제권역 안 설립 5년 이내 법인이 과밀억제권역 주택 취득'):'');
+  if(!i.sell||!i.buy) return h+'<div class="note">매입가와 예상 매도가를 넣으면 세금과 세후 수익이 계산됩니다.</div></section>';
+  h+='<dl class="txout"><div><dt>세전 차익 (매도가 − 매입가)</dt><dd>'+w1(r.gross)+'</dd></div><div><dt>취득세 '+(Math.round(r.acq.total*100)/100)+'% <small>지방교육세'+(i.big?'·농특세':'')+' 포함</small></dt><dd>− '+w1(r.acq.amt)+'</dd></div><div><dt>비용 합계</dt><dd>− '+w1(i.costA+i.costB)+'</dd></div><div><dt>'+esc(r.how)+' <small>지방소득세 포함</small></dt><dd>− '+w1(r.tax)+'</dd></div><div class="hl"><dt>세후 수익</dt><dd>'+w1(r.net)+'</dd></div><div><dt>투자 원금 대비 <small>매입가+취득세+비용 '+w1(r.cash)+', 대출 없을 때</small></dt><dd>'+(r.cash?(Math.round(r.net/r.cash*1000)/10)+'%':'-')+'</dd></div></dl>';
+  h+='<div class="tw"><table class="txcmp"><thead><tr><th>명의별 비교</th><th>취득세</th><th>양도 관련 세금</th><th>세후 수익</th></tr></thead><tbody>'+TXW.map(x=>{ const c=txCalc(p,x[0]); return '<tr'+(x[0]===i.who?' class="cur"':'')+'><th>'+x[1]+'</th><td>'+w1(c.acq.amt)+'</td><td>'+w1(c.tax)+'</td><td><b>'+w1(c.net)+'</b></td></tr>'; }).join('')+'</tbody></table></div>';
+  const N=[];
+  if(i.who==='personal'||i.who==='rental') N.push('개인의 주택 양도세는 보유 1년 미만 70%, 2년 미만 60%, 2년 이상은 기본세율(6~45%)입니다. 지방소득세 10%가 더 붙습니다. 3년 이상 보유는 장기보유특별공제(연 2%, 최대 30%)를 반영했습니다.');
+  if(i.who==='personal'||i.who==='rental') N.push('도배·장판 같은 수리비, 명도 합의금, 대출 이자는 양도세 계산에서 비용으로 인정되지 않아 "그 밖의 비용"에 넣어야 합니다.');
+  if(i.who==='rental') N.push('주택임대사업자는 등록하면 의무 임대 기간(단기 6년, 장기 10년) 안에 팔 수 없고 어기면 과태료가 있어 단기 매도에는 맞지 않습니다. 세금은 개인과 같게 계산했고, 임대 등록에 따른 감면은 반영하지 않았습니다.');
+  if(i.who==='trader') N.push('매매사업자는 보유 기간과 관계없이 종합소득세 기본세율(6~45%)이고 수리비·이자 등 모든 비용이 공제됩니다. 다른 소득과 합산되므로 다른 소득이 있으면 꼭 넣어 주세요. 조정대상지역의 다주택(중과 대상)은 양도세 방식과 비교해 큰 쪽을 냅니다(비교과세).');
+  if(i.who==='trader') N.push('반영하지 않은 것: 건강보험료 증가, 전용 85㎡ 초과 주택의 건물분 부가가치세 10%, 인적공제. 한두 번만 사고팔면 사업으로 인정받지 못해 양도세(70%)로 과세될 수 있습니다.');
+  if(i.who==='corp') N.push('법인은 취득세 12%(공시가격 1억 원 이하는 1%대), 법인세(2억 이하 10%, 200억 이하 20%)에 주택 양도차익의 20%가 추가로 붙습니다. 법인 돈을 개인이 가져올 때 내는 배당·급여 세금은 반영하지 않았습니다.');
+  if(r.heavy) N.push('조정대상지역 다주택 중과(2주택 +20%p, 3주택 이상 +30%p)를 반영했습니다. 2년 이상 보유한 주택은 2027년 +5/+10%p, 2028년 +10/+15%p로 한시 완화됩니다(2026년 12월 국회 통과 보도 기준).');
+  if(i.n>1&&i.who!=='corp') N.push('공동 명의는 차익을 똑같이 나눠 한 사람씩 세금을 계산한 뒤 합쳤습니다.');
+  N.push('주택 수 판정, 중과 제외 주택, 사업자 인정 여부는 사람마다 달라질 수 있으니 입찰 전에 세무사에게 확인해 주세요.');
+  return h+'<ul class="txnote">'+N.map(x=>'<li>'+x+'</li>').join('')+'</ul></section>'; }
 /* 행크옥션 물건 번호가 없는 물건은 사건번호로 검색 화면을 엽니다 */
 function hankFind(p){ const m=/(\d{4})\s*타경\s*(\d+)/.exec(p.caseNo||''); return m?'https://www.hauction.co.kr/search/auction?unique_year='+m[1]+'&unique_number='+m[2]+'&status='+encodeURIComponent('전체보기'):''; }
 const canDel=p=>!!S.me&&(p.createdBy===S.me||!!S.admin);
@@ -613,6 +668,7 @@ function detail(p){
       (bid.result==='failed'&&p.stage==='bid'?'<div class="grid"><label class="f">다음 회차 최저가 (만원)<input id="nx-min" type="number"></label><label class="f">다음 매각기일<input id="nx-date" type="date"></label></div><div class="row"><button class="btn pri" data-act="next-round">다음 회차로 다시 검토</button></div>':'')+
       (bid.result&&bid.result!=='failed'&&p.stage==='bid'?'<div class="row"><button class="btn pri" data-act="close">결과 확정하고 추적으로 보내기</button></div>':'')+'</section>';
   }
+  if(p.stage==='bid') h+=taxBox(p);
   if(p.history&&p.history.length) h+='<section class="card"><h3>회차 이력</h3>'+p.history.map(x=>'<p class="sub">'+esc(x.saleDate||'')+' · 최저가 '+won(x.minPrice)+' · '+esc(x.result)+'</p>').join('')+'</section>';
   if(p.stage==='done'||p.stage==='pass'){ const vs=(p.values||[]).slice().sort((a,b)=>a.date<b.date?-1:1), base=basePrice(p), lv=vs.length?vs[vs.length-1]:null, df=lv?lv.price-base:0;
     h+='<section class="card"><div class="row between"><h3>취득 여부와 가치 추적</h3><span class="pill '+(p.outcome==='acquired'?'good':'')+'">'+(p.outcome==='acquired'?'실제 취득':'검토만 함')+'</span></div>'+
@@ -721,11 +777,12 @@ document.addEventListener('click',e=>{
   const sg=e.target.closest('[data-seg]'); if(sg){ S.recSeg=sg.dataset.seg; S.recOpen=null; return render(true); }
   const sb=e.target.closest('[data-sub]'); if(sb){ S.sub=sb.dataset.sub; return render(true); }
   if(ub){ S.use=ub.dataset.use; S.sub='all'; try{localStorage.setItem('use-tab',S.use);}catch(_){ } return render(true); }
-  const t=e.target.closest('[data-tab],[data-open],[data-act],[data-track],[data-vote],[data-join],[data-result],[data-rec],[data-outcome]'); if(!t) return;
+  const t=e.target.closest('[data-tab],[data-open],[data-act],[data-track],[data-vote],[data-join],[data-result],[data-rec],[data-outcome],[data-txwho]'); if(!t) return;
   const id=S.open,p=id&&S.props[id]; const d=t.dataset;
   if(d.tab){ S.tab=d.tab; S.adding=false; openProp(null); try{history.replaceState(null,'','#'+d.tab);}catch(_){} return; }
   if(d.open) return openProp(d.open);
   if(d.rec){ const r=S.recs.find(x=>x.id===d.rec); if(r){ const c=Object.assign({},r); delete c.id; delete c.example; delete c.src; c.source='추천'; c.deal='경매'; createProp(c,true);} return; }
+  if(d.txwho){ const pt={tax:{who:d.txwho}}; if(db) merge(S.props[id],pt); upd(id,pt); return render(true); }
   if(d.track) return upd(id,{track:d.track});
   if(d.vote) return upd(id,{approvals:{[S.me||'me']:d.vote}});
   if(d.join) return upd(id,{bid:{join:d.join}});
@@ -742,7 +799,9 @@ document.addEventListener('click',e=>{
     case 'fv-full': S.fvFull=true; render(true); return window.scrollTo(0,0);
     case 'fv-back': S.fvFull=false; render(true); return window.scrollTo(0,0);
     case 'to-visit': upd(id,{stage:'visit'}); S.tab='visit'; return openProp(null);
-    case 'to-bid': upd(id,{stage:'bid'}); S.tab='bid'; return openProp(null);
+    case 'to-bid': if(p.fv){ if(db) merge(S.props[id],{stage:'bid'}); upd(id,{stage:'bid'}); S.ok='입찰·계약 탭에 올렸습니다. 임장 목록에는 그대로 남습니다.'; return render(true); } upd(id,{stage:'bid'}); S.tab='bid'; return openProp(null);
+    case 'go-bid': S.tab='bid'; S.fvFull=false; try{history.replaceState(null,'','#bid');}catch(_){} render(true); return window.scrollTo(0,0);
+    case 'bid-undo': if(db) merge(S.props[id],{stage:'visit'}); upd(id,{stage:'visit'}); S.ok='입찰 검토를 취소하고 임장 단계로 되돌렸습니다.'; return render(true);
     case 'pass': upd(id,{stage:'pass',outcome:'reviewed'}); S.tab='follow'; return openProp(null);
     case 'close': upd(id,{stage:'done',outcome:(p.bid||{}).result==='won'?'acquired':'reviewed'}); S.tab='follow'; return openProp(null);
     case 'next-round': { const hist=(p.history||[]).concat([{saleDate:p.saleDate||'',minPrice:p.minPrice||0,result:'유찰'}]);
@@ -758,6 +817,7 @@ document.addEventListener('change',e=>{ const t=e.target,id=S.open;
   if(t.dataset.fn){ const pn={fnote:{[t.dataset.fn]:t.value}}; if(db) merge(S.props[id],pn); return upd(id,pn); }
   if(t.dataset.np) return upd(id,{nplPrep:{[t.dataset.np]:t.type==='checkbox'?t.checked:t.value}});
   if(t.dataset.save) return upd(id,{[t.dataset.save]:t.type==='number'?(parseFloat(t.value)||0):t.value});
+  if(t.dataset.tax){ const v=t.type==='checkbox'?t.checked:(t.type==='number'||/^(houses|n|year)$/.test(t.dataset.tax))?(parseFloat(t.value)||0):t.value, pt={tax:{[t.dataset.tax]:v}}; if(db) merge(S.props[id],pt); upd(id,pt); return render(true); }
   if(t.dataset.bid) return upd(id,{bid:{[t.dataset.bid]:t.type==='number'?(parseFloat(t.value)||0):t.value}});
 });
 document.addEventListener('submit',e=>{ e.preventDefault(); const k=e.target.dataset.form;
