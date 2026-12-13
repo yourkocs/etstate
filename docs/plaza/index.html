@@ -444,13 +444,22 @@ function propForm(p){
    '<p class="sub">이름만 넣고 나머지는 나중에 채워도 됩니다. 금액은 만원 단위입니다. 급매·일반매매는 청구금액, 채권최고액, 채권자를 비워 두세요.</p>'+
    '<div class="row"><button class="btn pri" type="submit">'+(p.id?'저장':'광장으로 이동')+'</button><button class="btn" type="button" data-act="cancel">취소</button></div></form>';
 }
-function shrink(file){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image();
-  im.onload=()=>{ try{ let side=1280,q=0.72,out=''; for(let i=0;i<7;i++){ const k=Math.min(1,side/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.naturalWidth*k)); c.height=Math.max(1,Math.round(im.naturalHeight*k)); c.getContext('2d').drawImage(im,0,0,c.width,c.height); out=c.toDataURL('image/jpeg',q); if(out.length<180000) break; side=Math.round(side*0.82); q=Math.max(0.45,q-0.06); } URL.revokeObjectURL(u); out.length<230000?res(out):rej(new Error('big')); }catch(e){ rej(e); } };
-  im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('read')); }; im.src=u; }); }
+function phLoad(src){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(src), im=new Image(); im.onload=()=>{ URL.revokeObjectURL(u); res({el:im,w:im.naturalWidth,h:im.naturalHeight}); }; im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('read')); }; im.src=u; }); }
+let heicLib=null;
+function heicLoad(){ return heicLib||(heicLib=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='../assets/vendor/heic-to.js?v=1.6.7'; s.onload=()=>window.HeicTo?res(window.HeicTo):rej(new Error('read')); s.onerror=()=>{ heicLib=null; rej(new Error('conv')); }; document.head.appendChild(s); })); }
+async function phOpen(file){
+  try{ return await phLoad(file); }catch(e){}
+  if(window.createImageBitmap){ try{ const b=await createImageBitmap(file); return {el:b,w:b.width,h:b.height}; }catch(e){} }
+  if(/^video\//.test(file.type||'')) throw new Error('video');
+  const H=await heicLoad(); let j; try{ j=await H({blob:file,type:'image/jpeg',quality:0.85}); }catch(e){ throw new Error('read'); }
+  return await phLoad(j); }
+async function shrink(file){ const im=await phOpen(file); let side=1280,q=0.72,out='';
+  for(let i=0;i<7;i++){ const k=Math.min(1,side/Math.max(im.w,im.h)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.w*k)); c.height=Math.max(1,Math.round(im.h*k)); c.getContext('2d').drawImage(im.el,0,0,c.width,c.height); out=c.toDataURL('image/jpeg',q); if(out.length<180000) break; side=Math.round(side*0.82); q=Math.max(0.45,q-0.06); }
+  if(im.el.close) im.el.close(); if(out.length<8000&&im.w*im.h>250000) throw new Error('read'); if(out.length>=230000) throw new Error('big'); return out; }
 async function addPhotos(files){ const pid=S.open, list=[...files].slice(0,10); if(!pid) return; if(!list.length){ S.upMsg='사진 파일을 찾지 못했습니다. 다시 골라 주세요.'; return render(true); } let ok=0,bad=0,why='';
   for(let i=0;i<list.length;i++){ S.upMsg='사진 올리는 중 '+(i+1)+' / '+list.length; render(true);
     try{ const img=await shrink(list[i]); const d={img,uid:S.me||'me',at:Date.now()+i}; if(db){ await db.doc('props/'+pid+'/photos/ph'+d.at.toString(36)+Math.random().toString(36).slice(2,6)).set(d); } else { S.photos.push(Object.assign({id:'ph'+d.at},d)); } ok++; }catch(e){ bad++; why=(e&&e.message)||''; } }
-  S.upMsg=bad?('사진 '+bad+'장은 올리지 못했습니다'+(why==='read'?' (사진 형식을 읽지 못함)':why==='big'?' (용량 초과)':why?' ('+why.slice(0,60)+')':'')+'. 다시 시도해 주세요.'):(ok+'장을 올렸습니다.'); render(true); }
+  S.upMsg=bad?('사진 '+bad+'장은 올리지 못했습니다'+(why==='read'?' (사진 형식을 읽지 못함)':why==='video'?' (영상은 올릴 수 없음)':why==='conv'?' (변환 도구를 불러오지 못함, 인터넷 연결 확인)':why==='big'?' (용량 초과)':why?' ('+why.slice(0,60)+')':'')+'. 다시 시도해 주세요.'):(ok+'장을 올렸습니다.'); render(true); }
 const phCan=x=>!db||x.uid===S.me||!!S.admin;
 function photoView(){ const v=S.viewPhoto&&S.photos.find(x=>x.id===S.viewPhoto); if(!v) return '';
   return '<div class="phview" role="dialog" aria-label="사진 보기"><img src="'+esc(v.img)+'" alt="현장 사진"><div class="row"><button class="btn" data-ph="">닫기</button>'+(phCan(v)?'<button class="btn danger" data-phdel="'+v.id+'">'+(S.phSure===v.id?'한 번 더 누르면 삭제됩니다':'이 사진 삭제')+'</button>':'<span class="sub" style="color:#fff">'+esc(nm(v.uid))+'님이 올린 사진</span>')+'</div></div>'; }
