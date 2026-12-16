@@ -424,7 +424,7 @@ function card0(p){
 }
 function listView(tab,by){
   const fv=tab==='visit'?fvList():[]; if(fv.length&&!by([tab]).some(p=>!p.fv)) return fvRoute(fv);
-  const all=by([tab]).filter(p=>!(tab==='visit'&&fvHas(p))); if(tab!=='review'&&all.length&&!all.some(useOK)){ S.use='all'; } const cur=all.filter(useOK); let h=fv.length?fvRoute(fv):'';
+  const all=by([tab]).filter(p=>!(tab==='visit'&&fvHas(p))); if(all.length&&!all.some(useOK)){ S.use='all'; } const cur=all.filter(useOK); let h=fv.length?fvRoute(fv):'';
   const title={review:'광장에 올라온 물건',visit:'임장할 물건',bid:'입찰·계약 검토 중인 물건'}[tab];
   h+='<div class="row between"><h2>'+title+'</h2>'+(tab==='review'?'<button class="btn pri" data-act="add">광장에 물건 올리기</button>':'')+'</div>';
   if(tab==='review'&&S.adding) h+=propForm({});
