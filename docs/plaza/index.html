@@ -579,7 +579,9 @@ function n3of(p,tab){ const f=p.fv||{}, b=p.bid||{}, A=isAuc(p), n=A?npl(p):null
   const expN=+p.exp||+b.expPrice||(n?n.win:0), gainN=+p.gain||(+p.kb&&expN?p.kb-expN:0);
   const exp=f.exp?esc(f.exp):expN?won(expN):'-', gain=f.gain?esc(f.gain):gainN?(gainN<0?'-':'')+won(Math.abs(gainN)):(+p.kb?'-':'미확인'), min=f.min?esc(f.min):won(p.minPrice);
   if(tab==='follow') return [[+b.ourBid?'우리 입찰가':'우리 판단가',+b.ourBid?won(b.ourBid):exp],['낙찰가'+(+b.bidders?' ('+(+b.bidders)+'명)':''),won(b.winPrice)],['최근 거래',lv?won(lv.price):'기록 없음',1]];
-  if(tab==='bid') return [[A?'최저가':'호가',min],[A?'우리 입찰가':'우리 제안가',won(b.ourBid)],['예상 이득',gain,1]];
+  const wp=+b.winPrice?['낙찰가'+(+b.bidders?' ('+(+b.bidders)+'명)':''),won(b.winPrice)]:null;
+  if(tab==='bid') return [[A?'최저가':'호가',min],[A?'우리 입찰가':'우리 제안가',won(b.ourBid)],wp||['예상 이득',gain,1]];
+  if(wp) return [[A?'최저가':'호가',min],[A?'예상 낙찰':'시세',A?exp:won(p.appraisal)],[wp[0],wp[1],1]];
   return [[A?'최저가':'호가',min],[A?'예상 낙찰':'시세',A?exp:won(p.appraisal)],['예상 이득',gain,1]]; }
 /* 카드에 보이는 핵심 정보: 물건 문서의 keys(직접 적은 것)가 있으면 그것, 없으면 메모·확인 사항에서 찾아냄 */
 function keyInfo(p){ if(Array.isArray(p.keys)&&p.keys.length) return p.keys.map(k=>Array.isArray(k)?k:[/없음|포기|공실|인수 없음/.test(k)?'good':/있음|인수|지분|위반|유치권|명도|재매각|선순위/.test(k)?'crit':'',k]);
@@ -604,7 +606,7 @@ function fvInfo(p){ const f=p.fv, q=encodeURIComponent(p.lot||p.addr||''), a=(u,
   return '<p class="fvaddr">'+esc(p.addr||'')+'<br><span class="sub">'+esc(f.spec||'')+' · '+esc(p.caseNo||'')+'</span></p>'+
    '<div class="row">'+(q?a('https://map.kakao.com/?q='+q,'카카오맵')+a('https://map.naver.com/p/search/'+q,'네이버지도'):'')+(p.hid?a('https://www.hauction.co.kr/search/auction/'+encodeURIComponent(p.hid),'행크옥션'):hankFind(p)?a(hankFind(p),'행크옥션'):'')+'</div>'+
    '<dl class="fvnum">'+c('최저가',f.min)+c('감정가',f.appr)+c('행크시세',f.market)+c('공시가격',f.pub)+c('예상 낙찰가',f.exp)+c('예상 차익 (세전)',f.gain,'hl')+'</dl>'+
-   '<dl class="fvkv"><dt>매각기일</dt><dd>'+esc(f.court||'')+'</dd><dt>가까운 역</dt><dd>'+esc(f.station||'-')+'</dd><dt>초등학교</dt><dd>'+esc(f.elem||'-')+'</dd><dt>중학교</dt><dd>'+esc(f.mid||'-')+'</dd></dl>'+
+   (+(p.bid||{}).winPrice?'<div class="alert ok">낙찰가 <b>'+won(p.bid.winPrice)+'</b>'+(+p.bid.bidders?' · 입찰 '+(+p.bid.bidders)+'명':'')+' (매각기일 뒤 행크옥션에서 확인)</div>':'')+'<dl class="fvkv"><dt>매각기일</dt><dd>'+esc(f.court||'')+'</dd><dt>가까운 역</dt><dd>'+esc(f.station||'-')+'</dd><dt>초등학교</dt><dd>'+esc(f.elem||'-')+'</dd><dt>중학교</dt><dd>'+esc(f.mid||'-')+'</dd></dl>'+
    b('점유·명도',f.occ,hot(f.occ))+b('HUG·인수포기 확약',f.hug,hot(f.hug))+
    (f.cross?'<div class="fvb"><h4>메모와 실제 대조</h4><ul>'+String(f.cross).split(' / ').map(x=>'<li>'+fvMark(x)+'</li>').join('')+'</ul></div>':'')+
    b('주변 호재·참고',f.news)+b('행크 메모 (원문)',f.memo); }
@@ -785,6 +787,7 @@ function detail(p){
       (bid.result==='failed'&&p.stage==='bid'?'<div class="grid"><label class="f">다음 회차 최저가 (만원)<input id="nx-min" type="number"></label><label class="f">다음 매각기일<input id="nx-date" type="date"></label></div><div class="row"><button class="btn pri" data-act="next-round">다음 회차로 다시 검토</button></div>':'')+
       (bid.result&&bid.result!=='failed'&&p.stage==='bid'?'<div class="row"><button class="btn pri" data-act="close">결과 확정하고 추적으로 보내기</button></div>':'')+'</section>';
   }
+  if(p.stage==='visit'&&+bid.winPrice) h+='<section class="card"><h3>낙찰 결과</h3><p>낙찰가 <b>'+won(bid.winPrice)+'</b>'+(+bid.bidders?' · 입찰 '+(+bid.bidders)+'명':'')+'</p><p class="sub">매각기일이 지나 확인한 값입니다. 입찰로 넘기거나 패스하면 추적 탭에서 이후 거래를 이어서 기록합니다.</p></section>';
   if(p.stage==='bid') h+=taxBox(p);
   if(p.stage==='bid'||(p.stage==='done'&&p.outcome==='acquired')) h+=expBox(p);
   if(p.history&&p.history.length) h+='<section class="card"><h3>회차 이력</h3>'+p.history.map(x=>'<p class="sub">'+esc(x.saleDate||'')+' · 최저가 '+won(x.minPrice)+' · '+esc(x.result)+'</p>').join('')+'</section>';
