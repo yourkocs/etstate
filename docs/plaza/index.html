@@ -798,8 +798,34 @@ function detail(p){
 function spark(vs,base){ const pts=(base?[{price:base}]:[]).concat(vs); if(pts.length<2) return ''; const ys=pts.map(x=>+x.price), lo=Math.min(...ys), hi=Math.max(...ys), W=300, H=56;
   const X=i=>6+i*(W-12)/(pts.length-1), Y=v=>hi===lo?H/2:H-8-(v-lo)/(hi-lo)*(H-16);
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="가치 변화" style="width:100%;max-width:360px;height:auto"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="'+pts.map((x,i)=>X(i).toFixed(1)+','+Y(+x.price).toFixed(1)).join(' ')+'"/><circle cx="'+X(pts.length-1)+'" cy="'+Y(ys[ys.length-1])+'" r="4" fill="var(--accent)"/></svg>'; }
+/* ---------- 실거래 자동 확인: 국토부 공개 자료를 추적 탭을 열 때 물건마다 하루 한 번 조회. 거래가 확인된 물건은 다시 조회하지 않음 ---------- */
+const RTAPI={'빌라':'RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade','아파트':'RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade','오피스텔':'RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade'};
+const rtJibun=p=>p.jibun||((/(?:동|가|리)\s+(산?\d+(?:-\d+)?)/.exec(String(p.lot||p.addr||''))||[])[1]||'');
+const rtSpec=p=>{ const t=[p.spec,(p.fv||{}).spec,p.addr].filter(Boolean).join(' '), a=/([\d.]+)\s*㎡/.exec(t), f=/(\d+)층/.exec(t); return {area:+p.area||(a?+a[1]:0),floor:+p.floor||(f?+f[1]:0)}; };
+const rtNeed=p=>(p.stage==='done'||p.stage==='pass')&&!p.rtDone&&p.outcome!=='acquired'&&!!p.bcode&&!!RTAPI[p.type]&&!!rtJibun(p)&&!!p.saleDate&&p.saleDate<today();
+const rtCache={};
+async function rtFetch(api,lawd,ym){ const k=api+lawd+ym; if(rtCache[k]) return rtCache[k]; const key=S.rtKey.includes('%')?S.rtKey:encodeURIComponent(S.rtKey);
+  const r=await fetch('https://apis.data.go.kr/1613000/'+api+'?serviceKey='+key+'&LAWD_CD='+lawd+'&DEAL_YMD='+ym+'&pageNo=1&numOfRows=1000'), x=new DOMParser().parseFromString(await r.text(),'text/xml');
+  const g=(e,...n)=>{ for(const t of n){ const c=e.getElementsByTagName(t)[0]; if(c&&c.textContent.trim()) return c.textContent.trim(); } return ''; };
+  const code=g(x,'resultCode'), err=g(x,'returnAuthMsg','errMsg'); if(err||(code&&!/^0+$/.test(code))) throw new Error(err||g(x,'resultMsg')||code);
+  return rtCache[k]=[...x.getElementsByTagName('item')].map(e=>({jibun:g(e,'jibun','지번'),area:parseFloat(g(e,'excluUseAr','전용면적'))||0,floor:parseInt(g(e,'floor','층'))||0,price:parseInt(g(e,'dealAmount','거래금액').replace(/,/g,''))||0,date:[g(e,'dealYear','년'),g(e,'dealMonth','월').padStart(2,'0'),g(e,'dealDay','일').padStart(2,'0')].join('-'),cancel:g(e,'cdealType','해제여부')})); }
+const ymNext=ym=>{ let y=+ym.slice(0,4), m=+ym.slice(5,7)+1; if(m>12){ m=1; y++; } return y+'-'+String(m).padStart(2,'0'); };
+async function rtRun(){ if(S.rtBusy||!S.rtKey||!db) return; const t=today(), cur=t.slice(0,7), l=Object.entries(S.props).map(([id,p])=>Object.assign({id},p)).filter(p=>rtNeed(p)&&p.rtAt!==t); if(!l.length) return;
+  S.rtBusy=true; S.rtMsg='실거래 확인 중 ('+l.length+'건)'; render(); let found=0;
+  try{ for(const p of l){ const sp=rtSpec(p), jb=rtJibun(p), vals=(p.values||[]).slice(), first=p.saleDate.slice(0,7); let add=0, n=0, ym=p.rtYm&&p.rtYm>first?p.rtYm:first;
+      while(ym<=cur&&n++<14){ const items=await rtFetch(RTAPI[p.type],String(p.bcode).slice(0,5),ym.replace('-',''));
+        items.filter(x=>x.jibun===jb&&x.price&&x.date>p.saleDate&&!/O/i.test(x.cancel)&&(!sp.area||Math.abs(x.area-sp.area)<1)&&(!sp.floor||x.floor===sp.floor)).forEach(x=>{ const rk=x.date+'/'+x.price+'/'+x.floor; if(vals.some(v=>v.rk===rk)) return; vals.push({date:x.date,kind:'실거래',price:x.price,note:'전용 '+x.area+'㎡ '+x.floor+'층'+(sp.area&&sp.floor?'':' · 같은 지번, 호수는 직접 확인'),auto:true,rk}); add++; });
+        ym=ymNext(ym); }
+      const pt={rtAt:t,rtYm:cur}; if(add){ pt.values=vals; pt.rtDone=true; found++; } merge(S.props[p.id],pt); await db.doc('props/'+p.id).update(pt); }
+    S.rtMsg=found?'실거래가 새로 확인된 물건 '+found+'건':'새로 올라온 실거래 없음'; }
+  catch(e){ const m=String((e&&e.message)||e); S.rtMsg='실거래 확인을 못 했습니다: '+(/NOT_REGISTERED|등록되지/.test(m)?'인증키가 아직 등록되지 않았습니다. 발급 직후에는 한두 시간 걸릴 수 있습니다.':/Failed to fetch/.test(m)?'공공데이터 서버에 연결하지 못했습니다.':m.slice(0,80)); }
+  S.rtBusy=false; render(); }
+function rtBox(){ if(!S.live) return ''; const n=Object.values(S.props).filter(rtNeed).length;
+  if(!S.rtKey) return S.admin?'<div class="note"><b>실거래 자동 확인</b> 공공데이터포털(data.go.kr)에서 받은 인증키를 넣으면, 추적 중인 물건에 새 실거래가 올라왔는지 이 탭을 열 때 자동으로 확인합니다. 거래가 확인된 물건은 다시 조회하지 않습니다.<div class="row" style="margin-top:8px"><input id="rt-key" type="text" autocomplete="off" placeholder="인증키 붙여넣기" style="flex:1;min-width:0"><button class="btn" data-act="rt-save">저장</button></div></div>':'';
+  if(!S.rtRan){ S.rtRan=true; setTimeout(rtRun,300); }
+  return '<p class="sub">실거래 자동 확인 켜짐 · 확인 대상 '+n+'건'+(S.rtMsg?' · '+esc(S.rtMsg):'')+(S.admin?' <button class="btn" style="min-height:30px;padding:2px 10px;font-size:12.5px" data-act="rt-clear">인증키 지우기</button>':'')+'</p>'; }
 function followView(by){ const all=by(['done','pass']).sort((a,b)=>(b.saleDate||'').localeCompare(a.saleDate||'')), l=all.filter(useOK); if(all.length&&!l.length){ S.use='all'; return followView(by); }
-  let h='<h2>결과와 이후 추적</h2><p class="sub">낙찰, 패찰, 패스한 물건을 모두 남기고 낙찰가와 이후 거래를 기록합니다.</p>'+useBar(all);
+  let h='<h2>결과와 이후 추적</h2><p class="sub">낙찰, 패찰, 패스한 물건을 모두 남기고 낙찰가와 이후 거래를 기록합니다.</p>'+rtBox()+useBar(all);
   h+=l.length?'<div class="cards">'+l.map(p=>cwrap(p,card0(p,'follow'))).join('')+'</div>':'<div class="empty">'+useEmpty(all,'입찰·계약 결과가 확정되거나 패스한 물건이 여기에 쌓입니다.')+'</div>';
   return h; }
 /* 추천 */
@@ -909,6 +935,8 @@ document.addEventListener('click',e=>{
     case 'cancel': S.adding=false; S.editing=false; return render(true);
     case 'edit': S.editing=true; return render(true);
     case 'back': return openProp(null);
+    case 'rt-save': { const k=val('rt-key').replace(/\s+/g,''); if(k.length<20){ S.err='인증키를 그대로 붙여 넣어 주세요.'; return render(true); } S.rtKey=k; S.rtRan=false; if(db) db.doc('config/rt').set({key:k,by:S.me||'',at:Date.now()}).catch(fail); S.ok='인증키를 저장했습니다. 지금부터 추적 탭을 열 때 실거래를 확인합니다.'; return render(true); }
+    case 'rt-clear': { if(d.sure!=='1'){ t.dataset.sure='1'; t.textContent='한 번 더 누르면 지움'; return; } S.rtKey=''; if(db) db.doc('config/rt').delete().catch(fail); return render(true); }
     case 'trip-opt': { const ps=vDay(d.i==='none'?'':d.i), o=vOpt(ps); o.forEach((x,i)=>{ if(db) merge(S.props[x.id],{vorder:i+1}); upd(x.id,{vorder:i+1}); }); S.ok='가까운 순서로 동선을 다시 잡았습니다. 순서는 화살표로 바꿀 수 있습니다.'; return render(true); }
     case 'trip-toggle': { const cur=(S.tripOpen||{})[d.i]===undefined?!(d.i!=='none'&&d.i<today()):!!S.tripOpen[d.i]; S.tripOpen=Object.assign({},S.tripOpen,{[d.i]:!cur}); return render(true); }
     case 'sp-add': case 'sp-del': { const sp=spIn(p), inv=sp.inv.map(x=>Object.assign({},x)); if(d.act==='sp-add') inv.push({name:String.fromCharCode(65+inv.length),cap:0}); else inv.splice(+d.i,1); const pt={tax:{split:{inv,nominee:Math.min(sp.nominee,inv.length-1)}}}; if(db) merge(S.props[id],pt); upd(id,pt); return render(true); }
@@ -1008,6 +1036,7 @@ async function start(){
     /* 매각기일이 지난 추천은 목록에서 빼고 저장소에서도 지웁니다 */
     old.forEach(r=>{ if(!PURGED[r.id]){ PURGED[r.id]=1; db.doc('recs/'+r.id).delete().catch(()=>{}); } });
     S.recs=all.filter(r=>!recPast(t)(r)); render(); },bad);
+  db.doc('config/rt').get().then(s=>{ if(s.exists){ S.rtKey=(s.data()||{}).key||''; render(); } }).catch(()=>{});
   db.collection('trips').onSnapshot(s=>{ S.trips={}; s.docs.forEach(d=>{S.trips[d.id]=d.data()||{};}); render(); },()=>{});
   db.collection('members').onSnapshot(s=>{ S.members=s.docs.map(d=>d.id); S.mnames={}; s.docs.forEach(d=>{ const n=(d.data()||{}).name; if(n) S.mnames[d.id]=String(n).slice(0,12); }); S.mloaded=true; names(S.members); render(); },bad);
 }
