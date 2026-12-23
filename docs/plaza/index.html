@@ -9,6 +9,17 @@
 .fvcv{flex:none;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);margin:0 3px 0 2px}.fvth[aria-expanded="true"] .fvcv{transform:rotate(45deg);margin-top:-3px}
 .fvtrip.past .fvth b{color:var(--mute)}
 input.fvgoal{display:block;width:100%;min-height:34px;padding:4px 10px;font-size:13.5px;font-weight:500;background:transparent;border:0;border-bottom:1px dashed var(--line);border-radius:0}
+.uc{gap:8px!important;padding:12px 14px!important;text-align:left}
+.uc .u1{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px;overflow:hidden}.uc .u1 .row{flex-wrap:nowrap;overflow:hidden;min-width:0}
+.uc .ttl{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.uc .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0}.n3 div{background:var(--sunk);border-radius:8px;padding:6px 8px;min-width:0}.n3 dt{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.n3 dd{margin:0;font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.n3 .hl{background:var(--accent-soft)}.n3 .hl dd{color:var(--accent)}
+.uc .u4{display:flex;gap:6px;align-items:center;min-height:22px;overflow:hidden;white-space:nowrap;font-size:12.5px;color:var(--mute)}
+.study{border-top:1px dashed var(--line);padding-top:4px}.study summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent);min-height:34px;display:flex;align-items:center}.study dl{margin:4px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13.5px}.study dt{color:var(--mute);white-space:nowrap}.study dd{margin:0;overflow-wrap:anywhere}
+.vrow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:stretch}.vrow .fvrow{min-width:0;align-items:flex-start!important}.vrow .fvrow .g{gap:6px}
+.vmv{display:flex;flex-direction:column;gap:6px;justify-content:center}.vmv button{font:inherit;width:38px;min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);cursor:pointer}.vmv button:disabled{opacity:.35;cursor:default}
+.vdate{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);padding:0 2px 4px}.vdate input{min-height:36px;padding:4px 8px;width:auto}
+.vacts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.vacts .btn{min-height:38px;padding:6px 12px;font-size:13.5px;text-decoration:none;display:inline-flex;align-items:center}
+.vgap{font-size:12px;color:var(--mute);padding-left:14px}
 </style></head><body>
 <title>부동산광장</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -391,7 +402,7 @@ function render(force){
   $('nav').innerHTML=TABS.map(([k,l])=>{ let c='';
     if(k==='rec'){ const bd=batchDay(); c='<span class="cnt">'+recBase().filter(r=>(!hasPrefs()||isMine(r)||r.pick)&&isNew(r,bd)).length+'</span>'; }
     if(k==='follow') c='<span class="cnt">'+by(['done','pass']).length+'</span>';
-    if(k==='review'||k==='visit'||k==='bid'){ const n=k==='visit'?list.filter(p=>p.stage==='visit'||fvHas(p)).length:by([k]).length,h=hot([k]); c='<span class="cnt'+(h?' hot':'')+'">'+(h||n)+'</span>'; }
+    if(k==='review'||k==='visit'||k==='bid'){ const n=k==='visit'?list.filter(vHas).length:by([k]).length,h=hot([k]); c='<span class="cnt'+(h?' hot':'')+'">'+(h||n)+'</span>'; }
     return '<button data-tab="'+k+'"'+(gstep>=0&&GUIDE[gstep][0]===k?' class="spot"':'')+' aria-current="'+(S.tab===k)+'">'+l+c+'</button>'; }).join('');
   $('who').innerHTML=S.live?('<i>'+esc((nm(S.me)||'나').slice(0,1))+'</i><span>'+esc(nm(S.me))+' <small>멤버 '+S.members.length+'명</small></span>'):(S.ready?'<small>미리보기 (저장 안 됨)</small>':'');
   let h=S.err?'<div class="alert">'+esc(S.err)+'</div>':''; S.err=''; if(S.ok){ h+='<div class="alert ok" role="status">'+esc(S.ok)+'</div>'; S.ok=''; }
@@ -423,17 +434,18 @@ function reqBox(){ const l=reqs(); if(!l.length) return '';
   return '<div class="reqbox"><b>검토 요청 '+l.length+'건</b><p class="sub">다른 멤버가 광장에 올린 물건입니다. 열어서 의견을 남겨 주세요.</p>'+l.slice(0,5).map(p=>'<button class="rq" data-open="'+p.id+'"><span>'+(urgOn(p)?'<span class="pill crit">긴급</span> ':'')+'<b>'+esc(nm(p.createdBy))+'</b>님이 올림 · '+esc(p.addr||p.caseNo||'')+'</span><span class="go">검토하기</span></button>').join('')+(l.length>5?'<p class="sub">외 '+(l.length-5)+'건은 광장 탭에서 볼 수 있습니다.</p>':'')+'</div>'; }
 function who(p){ const c=Object.keys(p.commented||{}).length; return p.stage==='review'?' · '+(p.createdBy?esc(nm(p.createdBy))+' 올림 · ':'')+'의견 '+c+'/'+S.members.length+'명':''; }
 const goN=p=>p.stage==='review'?Object.values(p.approvals||{}).filter(v=>v==='yes').length:0;
-function cwrap(p,c){ const go=p.stage==='review', dl=canDel(p); return go||dl?'<div class="cwrap">'+c+'<div class="cacts">'+(go?'<button class="btn cdel" data-tovisit="'+p.id+'">바로 임장으로</button>':'')+(dl?'<button class="btn danger cdel" data-propdel="'+p.id+'">삭제</button>':'')+'</div></div>':c; }
+function cwrap(p,c){ const go=p.stage==='review', dl=canDel(p); return go||dl?'<div class="cwrap">'+c+'<div class="cacts">'+(go?'<button class="btn cdel" data-tovisit="'+p.id+'">임장으로</button>':'')+(dl?'<button class="btn danger cdel" data-propdel="'+p.id+'">삭제</button>':'')+'</div></div>':c; }
 function card(p){ return cwrap(p,card0(p)); }
-function card0(p){
-  const pd=pending(p);
-  return '<button class="card'+(urgOn(p)?' urgent':'')+'" data-open="'+p.id+'">'+ubar(p)+'<div class="row between"><span class="row"><span class="pill acc">'+esc(p.type||dealOf(p))+'</span>'+zonePill(p)+(dealOf(p)!=='경매'?'<span class="pill">'+dealOf(p)+'</span>':p.track?'<span class="pill">'+(p.track==='npl'?'NPL 검토':'일반입찰')+'</span>':'')+(goN(p)?'<span class="pill good">임장 가자 '+goN(p)+'</span>':'')+'</span>'+
-   (p.stage==='review'&&p.createdBy&&p.createdBy!==S.me&&!(p.commented||{})[S.me]?'<span class="pill crit">내 검토 필요</span>':pd.length?'<span class="pill crit">확인 필요 '+pd.length+'</span>':'<span class="pill good">확인 완료</span>')+'</div>'+
-   '<div><div class="ttl">'+esc(p.addr||'주소 미입력')+'</div><div class="meta">'+esc(p.caseNo||'')+(isAuc(p)?' · 매각 '+esc(p.saleDate||'미정')+' · 유찰 '+(p.fails||0)+'회':'')+' '+(isAuc(p)?dday(p):'')+who(p)+'</div></div>'+metrics(p,false)+'</button>';
+function card0(p,tab){ tab=tab||p.stage; const pd=pending(p), fl=(p.flags||[]).length, b=p.bid||{}, end=p.stage==='done'||p.stage==='pass', lv=lastVal(p);
+  const st=end?(b.result&&RS[b.result]?'<span class="pill '+RS[b.result][0]+'">'+RS[b.result][1]+'</span>':'<span class="pill">'+(p.stage==='pass'?'패스':'검토만 함')+'</span>')+(p.outcome==='acquired'?'<span class="pill good">취득</span>':'')
+    :(p.stage==='review'&&p.createdBy&&p.createdBy!==S.me&&!(p.commented||{})[S.me]?'<span class="pill crit">내 검토 필요</span>':pd.length?'<span class="pill crit">확인 필요 '+pd.length+'</span>':'<span class="pill good">확인 완료</span>');
+  return '<button class="card uc'+(urgOn(p)?' urgent':'')+'" data-open="'+p.id+'">'+ubar(p)+'<div class="u1"><span class="row"><span class="pill acc">'+esc(p.type||dealOf(p))+'</span>'+st+(goN(p)?'<span class="pill good">임장 가자 '+goN(p)+'</span>':'')+'</span>'+(isAuc(p)&&!end?dday(p):'')+'</div>'+
+   '<div><div class="ttl">'+esc(p.addr||'주소 미입력')+'</div><div class="meta">'+esc(p.caseNo||'')+(p.saleDate?' · '+(isAuc(p)?'매각 ':'계약 ')+esc(p.saleDate):'')+(p.visitDate?' · 임장 '+esc(p.visitDate.slice(5)):'')+'</div></div>'+n3h(n3of(p,tab))+
+   '<div class="u4">'+(fl?'<span class="pill warn">확인할 점 '+fl+'</span>':'')+(p.stage==='review'?'<span>'+(p.createdBy?esc(nm(p.createdBy))+' 올림 · ':'')+'의견 '+Object.keys(p.commented||{}).length+'/'+S.members.length+'명</span>':end&&lv?'<span>'+esc(lv.date)+' '+esc(lv.kind||'가치')+' 기록</span>':end&&p.rtAt?'<span>실거래 확인 '+esc(p.rtAt)+'</span>':'')+'</div></button>';
 }
 function listView(tab,by){
-  const fv=tab==='visit'?fvList():[]; if(fv.length&&!by([tab]).some(p=>!p.fv)) return fvRoute(fv);
-  const all=by([tab]).filter(p=>!(tab==='visit'&&fvHas(p))); if(all.length&&!all.some(useOK)){ S.use='all'; } const cur=all.filter(useOK); let h=fv.length?fvRoute(fv):'';
+  if(tab==='visit') return fvRoute(vList());
+  const all=by([tab]); if(all.length&&!all.some(useOK)){ S.use='all'; } const cur=all.filter(useOK); let h='';
   const title={review:'광장에 올라온 물건',visit:'임장할 물건',bid:'입찰·계약 검토 중인 물건'}[tab];
   h+='<div class="row between"><h2>'+title+'</h2>'+(tab==='review'?'<button class="btn pri" data-act="add">광장에 물건 올리기</button>':'')+'</div>';
   if(tab==='review'&&S.adding) h+=propForm({});
@@ -449,7 +461,7 @@ function propForm(p){
    '<label class="f">용도<select id="f-type">'+TYPES.map(t=>'<option'+(p.type===t?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
    f('appraisal','감정가 또는 시세 (만원)','number','109000')+f('minPrice','최저가 또는 호가 (만원)','number')+f('kb','주변시세 (만원)','number')+f('claim','청구금액 (만원)','number')+f('maxLien','채권최고액 (만원)','number')+
    f('creditor','채권자')+f('fails','유찰 횟수','number')+f('saleDate','매각기일 또는 계약 예정일','date')+'</div>'+
-   '<div class="grid"><label class="f">지번 주소 (지도 검색용)<input id="f-lot" type="text" value="'+esc(p.lot||'')+'" placeholder="경기도 김포시 장기동 2008-4"></label><label class="f">용도지역<input id="f-zone" type="text" value="'+esc(p.zone||'')+'" placeholder="일반상업지역"></label></div>'+
+   '<div class="grid"><label class="f">지번 주소 (지도 검색용)<input id="f-lot" type="text" value="'+esc(p.lot||'')+'" placeholder="경기도 김포시 장기동 2008-4"></label><label class="f">용도지역<input id="f-zone" type="text" value="'+esc(p.zone||'')+'" placeholder="일반상업지역"></label><label class="f">좌표 (위도, 경도) · 임장 동선용<input id="f-geo" type="text" value="'+(geoOK(p)?esc(p.lat+', '+p.lng):'')+'" placeholder="37.4812, 126.9527"></label></div>'+
    '<label class="f">권리·임차 확인 사항 (한 줄에 하나)<textarea id="f-flags">'+esc((p.flags||[]).join('\n'))+'</textarea></label>'+
    '<label class="chk"><input type="checkbox" id="f-amc"'+(p.amc?' checked':'')+'><span>채권자가 유동화회사(AMC)</span></label>'+
    '<p class="sub">이름만 넣고 나머지는 나중에 채워도 됩니다. 금액은 만원 단위입니다. 급매·일반매매는 청구금액, 채권최고액, 채권자를 비워 두세요.</p>'+
@@ -531,8 +543,43 @@ function nplPrep(p,n){ const pl=p.nplPlan||{}, pr=p.nplPrep||{}, ded=pl.deducts|
 /* ---------- 임장 화면 (태블릿: 한 화면에 한 물건) ---------- */
 const fvHas=p=>!!(p&&p.fv&&['visit','bid','done','pass'].includes(p.stage));
 const fvOn=p=>fvHas(p)&&(p.stage==='visit'||S.tab==='visit');
-const fvSt=p=>p.stage==='bid'?['acc','입찰 검토']:p.stage==='done'?[p.outcome==='acquired'?'good':'','입찰 결과 '+(p.outcome==='acquired'?'취득':'확정')]:p.stage==='pass'?['','패스']:null;
+const fvSt=p=>p.stage==='bid'?['acc','입찰 검토']:(p.stage==='done'||p.stage==='pass')&&(p.bid||{}).result&&RS[p.bid.result]&&p.outcome!=='acquired'?RS[p.bid.result]:p.stage==='done'?[p.outcome==='acquired'?'good':'','입찰 결과 '+(p.outcome==='acquired'?'취득':'확정')]:p.stage==='pass'?['','패스']:null;
 const fvList=()=>Object.entries(S.props).map(([id,p])=>Object.assign({id},p)).filter(fvHas).sort((a,b)=>(+a.fv.order||99)-(+b.fv.order||99));
+/* 임장 기록은 단계와 상관없이 남긴다: 한 번 임장으로 넘어온 물건은 입찰·패찰·패스가 돼도 임장 탭에 남음 */
+const vHas=p=>!!p&&(p.stage==='visit'||(['bid','done','pass'].includes(p.stage)&&!!(p.fv||p.vlog||p.visitDate)));
+const vOrd=p=>p.vorder!=null&&p.vorder!==''?+p.vorder:(p.fv?(+p.fv.order||99):99);
+const vList=()=>Object.entries(S.props).map(([id,p])=>Object.assign({id},p)).filter(vHas).sort((a,b)=>vOrd(a)-vOrd(b)||((a.createdAt||0)-(b.createdAt||0)));
+const vDay=d=>vList().filter(x=>(x.visitDate||'')===(d||''));
+const vTitle=p=>(p.fv&&p.fv.title)||p.addr||p.caseNo||'';
+const vProg=p=>{ const ck=p.checks||{}, it=visitChecks(p); return [it.filter(c=>ck[c[0]]).length,it.length]; };
+const geoOK=p=>!!(+p.lat&&+p.lng);
+const vKm=(a,b)=>{ if(!geoOK(a)||!geoOK(b)) return null; const R=6371, r=Math.PI/180, dx=(b.lng-a.lng)*r*Math.cos((+a.lat+ +b.lat)/2*r), dy=(b.lat-a.lat)*r; return R*Math.sqrt(dx*dx+dy*dy); };
+const kmT=k=>k==null?'':k<1?Math.round(k*1000/10)*10+'m':k.toFixed(1)+'km';
+function vOpt(ps){ const g=ps.filter(geoOK), rest=ps.filter(p=>!geoOK(p)); if(g.length<3) return g.concat(rest);
+  const len=a=>a.reduce((t,p,i)=>i?t+vKm(a[i-1],p):0,0); let best=null;
+  g.forEach(s=>{ let a=[s], left=g.filter(x=>x!==s); while(left.length){ const c=a[a.length-1]; left.sort((x,y)=>vKm(c,x)-vKm(c,y)); a.push(left.shift()); }
+    let imp=true; while(imp){ imp=false; for(let i=0;i<a.length-1;i++) for(let j=i+1;j<a.length;j++){ const b=a.slice(0,i).concat(a.slice(i,j+1).reverse(),a.slice(j+1)); if(len(b)<len(a)-1e-9){ a=b; imp=true; } } }
+    if(!best||len(a)<len(best)-1e-9) best=a; });
+  return best.concat(rest); }
+const UA=navigator.userAgent||'', isAnd=/Android/i.test(UA), isIOS=/iPhone|iPad|iPod/i.test(UA);
+const merc=p=>[(p.lng*20037508.34/180).toFixed(2),(Math.log(Math.tan((90+ +p.lat)*Math.PI/360))/(Math.PI/180)*20037508.34/180).toFixed(2)];
+const vName=p=>String((p.fv&&(p.fv.short||p.fv.title))||p.addr||p.caseNo||'물건').replace(/[,\/]/g,' ').slice(0,20);
+/* 네이버 지도: 폰은 앱(현재 위치에서 출발, 경유지 5곳까지), PC는 웹 길찾기 */
+function naverRoute(st){ const e=encodeURIComponent, last=st[st.length-1], via=st.slice(0,-1);
+  if(isAnd||isIOS){ const q='dlat='+last.lat+'&dlng='+last.lng+'&dname='+e(vName(last))+via.map((s,i)=>'&v'+(i+1)+'lat='+s.lat+'&v'+(i+1)+'lng='+s.lng+'&v'+(i+1)+'name='+e(vName(s))).join('')+'&appname='+e(location.hostname);
+    return isAnd?'intent://route/car?'+q+'#Intent;scheme=nmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.nmap;end':'nmap://route/car?'+q; }
+  const pt=s=>merc(s).join(',')+','+e(vName(s))+',,'; if(st.length<2) return 'https://map.naver.com/p/search/'+e(last.lot||last.addr||vName(last));
+  return 'https://map.naver.com/p/directions/'+pt(st[0])+'/'+pt(last)+'/'+(st.slice(1,-1).map(pt).join(':')||'-')+'/car'; }
+function kakaoRoute(st){ const e=encodeURIComponent, pt=s=>e(vName(s))+','+s.lat+','+s.lng; return st.length<2?'https://map.kakao.com/link/to/'+pt(st[0]):'https://map.kakao.com/link/by/car/'+st.map(pt).join('/'); }
+function n3of(p,tab){ const f=p.fv||{}, b=p.bid||{}, A=isAuc(p), n=A?npl(p):null, lv=lastVal(p);
+  const expN=+p.exp||+b.expPrice||(n?n.win:0), gainN=+p.gain||(+p.kb&&expN?p.kb-expN:0);
+  const exp=f.exp?esc(f.exp):expN?won(expN):'-', gain=f.gain?esc(f.gain):gainN?(gainN<0?'-':'')+won(Math.abs(gainN)):(+p.kb?'-':'미확인'), min=f.min?esc(f.min):won(p.minPrice);
+  if(tab==='follow') return [[+b.ourBid?'우리 입찰가':'우리 판단가',+b.ourBid?won(b.ourBid):exp],['낙찰가'+(+b.bidders?' ('+(+b.bidders)+'명)':''),won(b.winPrice)],['최근 거래',lv?won(lv.price):'기록 없음',1]];
+  if(tab==='bid') return [[A?'최저가':'호가',min],[A?'우리 입찰가':'우리 제안가',won(b.ourBid)],['예상 이득',gain,1]];
+  return [[A?'최저가':'호가',min],[A?'예상 낙찰':'시세',A?exp:won(p.appraisal)],['예상 이득',gain,1]]; }
+const n3h=a=>'<dl class="n3">'+a.map(x=>'<div'+(x[2]?' class="hl"':'')+'><dt>'+x[0]+'</dt><dd>'+x[1]+'</dd></div>').join('')+'</dl>';
+function studyDl(x,open){ const s=x.study||[]; return s.length?'<details class="study"'+(open?' open':'')+'><summary>조사 내용 '+s.length+'항목</summary><dl>'+s.map(a=>'<dt>'+esc(a[0])+'</dt><dd>'+esc(a[1])+'</dd>').join('')+'</dl></details>':''; }
+const RS={won:['good','낙찰'],lost:['warn','패찰'],failed:['','유찰'],skipped:['','불참']};
 const fvItems=p=>((p.fv&&p.fv.points)||[]).map((t,i)=>['x'+(i+1),t,0]).concat(((p.fv&&p.fv.checks)||[]).map(c=>[c[0],c[2],0]));
 function fvProg(p){ const ck=p.checks||{}, it=fvItems(p); return [it.filter(c=>ck[c[0]]).length,it.length]; }
 function fvMark(t){ return esc(t).replace(/[✓✗△⚠]/g,m=>'<b class="mk '+({'✓':'ok','✗':'no','△':'so','⚠':'no'}[m])+'">'+m+'</b>'); }
@@ -552,25 +599,34 @@ function fvCheck(p){ const f=p.fv, pr=fvProg(p); let g='', h='<div class="fvph">
   if((f.points||[]).length) h+='<div class="fvg">이 물건에서 꼭 볼 것</div>'+f.points.map((t,i)=>fvItem(p,'x'+(i+1),t,'','',1)).join('');
   (f.checks||[]).forEach(c=>{ if(c[1]!==g){ g=c[1]; h+='<div class="fvg">'+esc(g)+'</div>'; } h+=fvItem(p,c[0],c[2],c[4],c[3]); });
   h+='<label class="f" style="max-width:200px">임장 날짜<input id="vd" type="date" value="'+esc(p.visitDate||'')+'" data-save="visitDate"></label><label class="f">현장 메모 (시세, 중개사 의견, 점유 상황)<textarea id="vn" data-save="visitNote">'+esc(p.visitNote||'')+'</textarea></label>'+photoBox(p,1)+
-   (p.stage==='visit'?'<div class="row"><button class="btn pri" data-act="to-bid">임장 완료, 입찰 검토로</button><button class="btn" data-act="fv-full">의견·기본 화면 보기</button></div>':'<div class="alert ok">'+esc(fvSt(p)[1])+' 단계로 넘긴 물건입니다. 임장 목록에는 그대로 남습니다.</div><div class="row">'+(p.stage==='bid'?'<button class="btn pri" data-act="go-bid">입찰·계약 탭에서 보기</button><button class="btn" data-act="bid-undo">입찰 검토 취소</button>':'')+'<button class="btn" data-act="fv-full">의견·기본 화면 보기</button></div>')+'<div style="height:64px"></div>';
+   (p.stage==='visit'?'<div class="row"><button class="btn pri" data-act="to-bid">임장 완료, 입찰 검토로</button><button class="btn danger" data-act="pass">패스</button><button class="btn" data-act="fv-full">의견·기본 화면 보기</button></div>':'<div class="alert ok">'+esc(fvSt(p)[1])+' 단계로 넘긴 물건입니다. 임장 목록에는 그대로 남습니다.</div><div class="row">'+(p.stage==='bid'?'<button class="btn pri" data-act="go-bid">입찰·계약 탭에서 보기</button><button class="btn" data-act="bid-undo">입찰 검토 취소</button>':'')+'<button class="btn" data-act="fv-full">의견·기본 화면 보기</button></div>')+'<div style="height:64px"></div>';
   return h; }
-function fieldDetail(p){ const l=fvList().filter(x=>(x.visitDate||'')===(p.visitDate||'')), f=p.fv, goal=((S.trips||{})[p.visitDate||'none']||{}).goal;
-  return '<div class="fvnav"><button class="btn back" data-act="back">목록</button><div class="fvchips">'+l.map(x=>{ const pr=fvProg(x); return '<button data-open="'+x.id+'" class="'+(x.id===p.id?'cur':'')+(pr[1]&&pr[0]===pr[1]?' all':'')+'"'+(x.id===p.id?' aria-current="true"':'')+'><i>'+esc(x.fv.order)+'</i>'+esc(x.fv.short||x.fv.title||'')+'</button>'; }).join('')+'</div></div>'+(goal?'<p class="fvgl"><b>'+fvDay(p.visitDate)+'</b> '+esc(goal)+'</p>':'')+
-   '<div class="fvcols"><div class="fvcol" data-keep="i"><div class="fvhead"><span class="fvno">'+esc(f.order)+'</span><div><h2>'+esc(f.title||p.caseNo)+'</h2></div></div>'+fvInfo(p)+'</div><div class="fvcol" data-keep="c">'+fvCheck(p)+'</div></div>'+photoView(); }
+function fieldDetail(p){ const l=vDay(p.visitDate), f=p.fv, no=l.findIndex(x=>x.id===p.id)+1, goal=((S.trips||{})[p.visitDate||'none']||{}).goal;
+  return '<div class="fvnav"><button class="btn back" data-act="back">목록</button><div class="fvchips">'+l.map(x=>{ const pr=vProg(x); return '<button data-open="'+x.id+'" class="'+(x.id===p.id?'cur':'')+(pr[1]&&pr[0]===pr[1]?' all':'')+'"'+(x.id===p.id?' aria-current="true"':'')+'><i>'+(l.indexOf(x)+1)+'</i>'+esc((x.fv&&(x.fv.short||x.fv.title))||String(x.addr||x.caseNo||'').slice(0,10))+'</button>'; }).join('')+'</div></div>'+(goal?'<p class="fvgl"><b>'+fvDay(p.visitDate)+'</b> '+esc(goal)+'</p>':'')+
+   '<div class="fvcols"><div class="fvcol" data-keep="i"><div class="fvhead"><span class="fvno">'+(no||esc(f.order))+'</span><div><h2>'+esc(f.title||p.caseNo)+'</h2></div></div>'+fvInfo(p)+'</div><div class="fvcol" data-keep="c">'+fvCheck(p)+'</div></div>'+photoView(); }
 const WD=['일','월','화','수','목','금','토'];
 function fvDay(d){ if(!d) return '날짜 미정'; const t=new Date(d+'T00:00:00+09:00'); if(isNaN(t)) return esc(d); const n=Math.round((Date.parse(d)-Date.parse(today()))/864e5);
   return (+d.slice(5,7))+'월 '+(+d.slice(8,10))+'일 ('+WD[new Date(Date.parse(d)).getUTCDay()]+')'+(n===0?' · 오늘':n===1?' · 내일':n>1?' · '+n+'일 뒤':' · 다녀옴'); }
 function fvGroups(l){ const g={}; l.forEach(p=>{ const d=p.visitDate||''; (g[d]=g[d]||[]).push(p); }); const t=today();
   return Object.keys(g).sort((a,b)=>{ const fa=a&&a>=t, fb=b&&b>=t; if(!a||!b) return a?-1:b?1:0; if(fa!==fb) return fa?-1:1; return fa?(a<b?-1:1):(a<b?1:-1); }).map(d=>[d,g[d]]); }
 function fvRoute(l){
-  return '<h2>임장</h2>'+fvGroups(l).map(([d,ps])=>{ const past=d&&d<today(), tot=ps.reduce((a,p)=>{ const pr=fvProg(p); return [a[0]+pr[0],a[1]+pr[1]]; },[0,0]);
-    const open=(S.tripOpen||{})[d||'none']===undefined?!past:!!S.tripOpen[d||'none'], st={}, goal=((S.trips||{})[d||'none']||{}).goal||''; ps.forEach(p=>{ const x=fvSt(p); if(x) st[x[1]]=(st[x[1]]||0)+1; });
-    const head='<button class="fvth" data-act="trip-toggle" data-i="'+esc(d||'none')+'" aria-expanded="'+open+'"><i class="fvcv" aria-hidden="true"></i><b>'+fvDay(d).replace(' · 다녀옴','')+'</b><span>'+ps.length+'곳 · 체크 '+tot[0]+'/'+tot[1]+Object.entries(st).map(([k,v])=>' · '+esc(k)+' '+v).join('')+'</span>'+(!open&&goal?'<em>'+esc(goal)+'</em>':'')+'</button>';
+  if(!l.length) return '<h2>임장</h2><div class="empty">광장에서 "임장으로"를 누른 물건이 여기에 모입니다. 날짜를 정하면 그날 계획으로 묶이고, 입찰로 넘기거나 패스해도 기록은 남습니다.</div>';
+  return '<h2>임장</h2>'+fvGroups(l).map(([d,ps])=>{ const k=d||'none', past=d&&d<today(), tot=ps.reduce((a,p)=>{ const pr=vProg(p); return [a[0]+pr[0],a[1]+pr[1]]; },[0,0]);
+    const open=(S.tripOpen||{})[k]===undefined?!past:!!S.tripOpen[k], st={}, goal=((S.trips||{})[k]||{}).goal||''; ps.forEach(p=>{ const x=fvSt(p); if(x) st[x[1]]=(st[x[1]]||0)+1; });
+    const head='<button class="fvth" data-act="trip-toggle" data-i="'+esc(k)+'" aria-expanded="'+open+'"><i class="fvcv" aria-hidden="true"></i><b>'+(d?fvDay(d).replace(' · 다녀옴',''):'임장 대기 · 날짜 미정')+'</b><span>'+ps.length+'곳 · 체크 '+tot[0]+'/'+tot[1]+Object.entries(st).map(([n,v])=>' · '+esc(n)+' '+v).join('')+'</span>'+(!open&&goal?'<em>'+esc(goal)+'</em>':'')+'</button>';
     if(!open) return '<section class="fvtrip fold'+(past?' past':'')+'">'+head+'</section>';
+    const geo=ps.filter(geoOK), miss=ps.length-geo.length, dist=geo.reduce((t,p,i)=>i?t+vKm(geo[i-1],p):0,0), ch=[]; for(let i=0;i<geo.length;i+=6) ch.push(geo.slice(i,i+6));
+    const acts=d?'<div class="vacts">'+(geo.length>2?'<button class="btn" data-act="trip-opt" data-i="'+esc(k)+'">동선 짜기</button>':'')+
+      ch.map((c,i)=>'<a class="btn pri" href="'+esc(naverRoute(c))+'"'+(isAnd||isIOS?'':' target="_blank" rel="noopener"')+'>네이버 지도로 열기'+(ch.length>1?' '+(i*6+1)+'~'+(i*6+c.length):'')+'</a>').join('')+
+      ch.map((c,i)=>'<a class="btn" target="_blank" rel="noopener" href="'+esc(kakaoRoute(c))+'">카카오맵'+(ch.length>1?' '+(i*6+1)+'~'+(i*6+c.length):'')+'</a>').join('')+
+      (geo.length>1?'<span class="sub">직선 거리 합 '+kmT(dist)+'</span>':'')+(miss?'<span class="sub">좌표가 없는 '+miss+'곳은 지도 동선에서 빠집니다</span>':'')+'</div>':'';
     return '<section class="fvtrip'+(past?' past':'')+'">'+head+
-     '<input class="fvgoal" type="text" id="trip-'+esc(d||'none')+'" data-trip="'+esc(d||'none')+'" maxlength="120" value="'+esc(goal)+'" placeholder="임장 목적 한 줄 (예: 3개월 안에 팔 수 있는 급매가와 실제 점유 확인)" aria-label="임장 목적">'+
-     '<div class="fvroute">'+ps.map(p=>{ const f=p.fv, pr=fvProg(p), w=[f.occ,f.hug].filter(t=>/⚠|명도 대상/.test(t||'')).map(t=>String(t).replace(/^⚠\s*/,''));
-    return '<button class="card fvrow" data-open="'+p.id+'"><span class="fvno">'+esc(f.order)+'</span><div class="g"><div class="t">'+esc(f.title||'')+' <span class="sub">'+esc(f.spec||'')+'</span></div><div class="m">'+esc(p.addr||'')+'</div><div class="m">최저 <b>'+esc(f.min||'-')+'</b> · 시세 <b>'+esc(f.market||'-')+'</b> · 예상 차익 <b>'+esc(f.gain||'-')+'</b></div><div class="m">'+esc(f.court||'')+' · '+esc(f.station||'')+'</div>'+w.map(t=>'<div class="w">'+esc(t)+'</div>').join('')+'</div><span class="fvst">'+(fvSt(p)?'<span class="pill '+fvSt(p)[0]+'">'+fvSt(p)[1]+'</span>':'')+'<span class="pill '+(pr[1]&&pr[0]===pr[1]?'good':pr[0]?'acc':'')+'">'+pr[0]+' / '+pr[1]+'</span></span></button>'; }).join('')+'</div></section>'; }).join(''); }
+     (d?'<input class="fvgoal" type="text" id="trip-'+esc(k)+'" data-trip="'+esc(k)+'" maxlength="120" value="'+esc(goal)+'" placeholder="임장 목적 한 줄 (예: 3개월 안에 팔 수 있는 급매가와 실제 점유 확인)" aria-label="임장 목적">':'<p class="sub">날짜를 정하면 그날 임장 계획으로 묶입니다.</p>')+acts+
+     '<div class="fvroute">'+ps.map((p,i)=>{ const f=p.fv||{}, pr=vProg(p), x=fvSt(p), km=i?vKm(ps[i-1],p):null;
+    return (km!=null?'<div class="vgap">앞 물건에서 직선 '+kmT(km)+'</div>':'')+'<div class="vrow"><button class="card uc fvrow" data-open="'+p.id+'"><span class="fvno">'+(i+1)+'</span><div class="g"><div class="u1"><span class="row">'+(x?'<span class="pill '+x[0]+'">'+x[1]+'</span>':'<span class="pill acc">임장 예정</span>')+'<span class="pill '+(pr[1]&&pr[0]===pr[1]?'good':'')+'">체크 '+pr[0]+'/'+pr[1]+'</span></span>'+(isAuc(p)&&p.stage==='visit'?dday(p):'')+'</div>'+
+      '<div><div class="ttl">'+esc(vTitle(p))+'</div><div class="meta">'+esc(f.spec?f.spec+' · '+(p.addr||''):(p.caseNo||'')+(p.saleDate?' · 매각 '+p.saleDate:''))+'</div></div>'+n3h(n3of(p,'visit'))+'</div></button>'+
+      (d?'<div class="vmv"><button data-vmove="'+p.id+':-1" aria-label="위로"'+(i?'':' disabled')+'>↑</button><button data-vmove="'+p.id+':1" aria-label="아래로"'+(i<ps.length-1?'':' disabled')+'>↓</button></div>':'')+'</div>'+
+      (d?'':'<label class="vdate">임장 날짜 정하기<input type="date" id="vdt-'+p.id+'" data-vdate="'+p.id+'" min="'+today()+'"></label>'); }).join('')+'</div></section>'; }).join(''); }
 function fvFit(){ const c=document.querySelector('#app .fvcols'); document.body.classList.toggle('fvmode',!!c); if(!c) return;
   const wide=window.matchMedia('(min-width:740px)').matches; c.classList.toggle('fit',wide);
   if(!wide){ c.style.height=''; return; } c.style.height=Math.max(320,window.innerHeight-(c.getBoundingClientRect().top+window.scrollY)-10)+'px'; }
@@ -672,6 +728,7 @@ function detail(p){
   if(S.editing) h+=propForm(p);
   else h+='<section class="card"><div class="row between"><h3>기본 정보</h3><button class="btn" data-act="edit">수정</button></div><p>'+esc(p.addr||'주소 미입력')+' <span class="sub">'+esc(p.type||'')+'</span></p>'+(p.note?'<p class="sub">'+esc(p.note)+'</p>':'')+'<dl class="kv">'+
     (A?[['감정가',won(p.appraisal)],['최저가',won(p.minPrice)],['청구금액',won(p.claim)],['채권최고액',won(p.maxLien)],['채권자',esc(p.creditor||'-')+(p.amc?' (AMC)':'')],['유찰',(p.fails||0)+'회'],['매각기일',esc(p.saleDate||'미정')]]:[['시세',won(p.appraisal)],['호가',won(p.minPrice)],['시세 대비',p.appraisal&&p.minPrice?Math.round(p.minPrice/p.appraisal*100)+'%':'-'],['계약 예정일',esc(p.saleDate||'미정')]]).map(x=>'<div><dt>'+x[0]+'</dt><dd>'+x[1]+'</dd></div>').join('')+'</dl></section>'+placeBox(p);
+  if((p.study||[]).length) h+='<section class="card"><h3>조사 내용</h3>'+((p.tags||[]).length?'<div class="row">'+p.tags.map(t=>'<span class="pill">'+esc(t)+'</span>').join('')+'</div>':'')+studyDl(p,true)+'</section>';
   if(p.fv) h+='<section class="card"><div class="row between"><h3>임장 준비 정보</h3>'+(fvOn(p)?'<button class="btn" data-act="fv-back">임장 화면으로</button>':'')+'</div>'+fvInfo(p)+'</section>';
   if((p.flags||[]).length) h+='<section class="card"><h3>권리·임차 확인 사항</h3>'+flagList(p)+'<p class="sub">입찰이나 협상 전에 직접 확인해야 하는 내용입니다. 기본 정보 수정에서 고칠 수 있습니다.</p></section>';
   /* NPL 1차 검토 */
@@ -707,7 +764,7 @@ function detail(p){
       '<label class="f">'+(A?'입찰할 사람':'계약할 사람')+'<select id="bb" data-bid="bidder"><option value="">정하지 않음</option>'+S.members.map(m=>'<option value="'+m+'"'+(bid.bidder===m?' selected':'')+'>'+esc(nm(m))+'</option>').join('')+'</select></label></div>'+
       (n&&D==='경매'?'<p class="sub">입찰가 상한 참고: 배당기일 채권 '+won(n.div)+' · 경락잔금대출은 전 회차 최저가 기준으로 나옵니다.</p>':'')+'</section>';
     h+='<section class="card"><h3>'+(A?'입찰 결과':'거래 결과')+'</h3><div class="row">'+(A?[['won','낙찰'],['lost','패찰'],['failed','유찰'],['skipped','불참']]:[['won','계약 체결'],['lost','놓침'],['skipped','포기']]).map(x=>'<button class="btn'+(bid.result===x[0]?' on':'')+'" data-result="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'+
-      '<div class="grid"><label class="f">'+(A?'실제 낙찰가':'실제 거래가')+' (만원)<input id="bw" type="number" value="'+esc(bid.winPrice||'')+'" data-bid="winPrice"></label></div>'+
+      '<div class="grid"><label class="f">'+(A?'실제 낙찰가':'실제 거래가')+' (만원)<input id="bw" type="number" value="'+esc(bid.winPrice||'')+'" data-bid="winPrice"></label>'+(A?'<label class="f">입찰 인원 (명)<input id="bn" type="number" value="'+esc(bid.bidders||'')+'" data-bid="bidders"></label>':'')+'</div>'+
       (bid.result&&bid.result!=='failed'&&bid.expPrice&&bid.winPrice?'<p>예상보다 '+won(Math.abs(bid.winPrice-bid.expPrice))+(bid.winPrice>=bid.expPrice?' 높게':' 낮게')+(A?' 낙찰됐습니다.':' 거래됐습니다.')+'</p>':'')+
       (bid.result==='failed'&&p.stage==='bid'?'<div class="grid"><label class="f">다음 회차 최저가 (만원)<input id="nx-min" type="number"></label><label class="f">다음 매각기일<input id="nx-date" type="date"></label></div><div class="row"><button class="btn pri" data-act="next-round">다음 회차로 다시 검토</button></div>':'')+
       (bid.result&&bid.result!=='failed'&&p.stage==='bid'?'<div class="row"><button class="btn pri" data-act="close">결과 확정하고 추적으로 보내기</button></div>':'')+'</section>';
@@ -715,13 +772,18 @@ function detail(p){
   if(p.stage==='bid') h+=taxBox(p);
   if(p.stage==='bid'||(p.stage==='done'&&p.outcome==='acquired')) h+=expBox(p);
   if(p.history&&p.history.length) h+='<section class="card"><h3>회차 이력</h3>'+p.history.map(x=>'<p class="sub">'+esc(x.saleDate||'')+' · 최저가 '+won(x.minPrice)+' · '+esc(x.result)+'</p>').join('')+'</section>';
-  if(p.stage==='done'||p.stage==='pass'){ const vs=(p.values||[]).slice().sort((a,b)=>a.date<b.date?-1:1), base=basePrice(p), lv=vs.length?vs[vs.length-1]:null, df=lv?lv.price-base:0;
-    h+='<section class="card"><div class="row between"><h3>취득 여부와 가치 추적</h3><span class="pill '+(p.outcome==='acquired'?'good':'')+'">'+(p.outcome==='acquired'?'실제 취득':'검토만 함')+'</span></div>'+
+  if(p.stage==='done'||p.stage==='pass'){ const vs=(p.values||[]).slice().sort((a,b)=>a.date<b.date?-1:1), base=basePrice(p), lv=vs.length?vs[vs.length-1]:null, df=lv?lv.price-base:0, q=encodeURIComponent(p.lot||p.addr||''), our=+bid.ourBid||+bid.expPrice||+p.exp||0, gap=our&&+bid.winPrice?bid.winPrice-our:null;
+    const ln=(u,l)=>'<a class="btn" target="_blank" rel="noopener" href="'+u+'">'+l+'</a>';
+    h+='<section class="card"><div class="row between"><h3>결과와 이후 추적</h3><span class="row">'+(bid.result&&RS[bid.result]?'<span class="pill '+RS[bid.result][0]+'">'+RS[bid.result][1]+'</span>':'')+'<span class="pill '+(p.outcome==='acquired'?'good':'')+'">'+(p.outcome==='acquired'?'실제 취득':'검토만 함')+'</span></span></div>'+
       '<div class="row"><button class="btn'+(p.outcome==='acquired'?' on':'')+'" data-outcome="acquired">실제 취득</button><button class="btn'+(p.outcome!=='acquired'?' on':'')+'" data-outcome="reviewed">검토만 함</button></div>'+
-      '<dl class="kv"><div><dt>'+(p.outcome==='acquired'?'취득가':'검토 당시 기준가')+'</dt><dd>'+won(base)+'</dd></div><div><dt>최근 가치</dt><dd>'+(lv?won(lv.price):'-')+'</dd></div><div><dt>변동</dt><dd>'+(lv&&base?(df<0?'-':'+')+(df?won(Math.abs(df)):'0')+' ('+((lv.price/base-1)*100).toFixed(1)+'%)':'-')+'</dd></div></dl>'+spark(vs,base)+
-      vs.map(v=>'<p class="sub">'+esc(v.date)+' · '+won(v.price)+(v.note?' · '+esc(v.note):'')+'</p>').join('')+
-      '<form data-form="val" style="display:flex;flex-direction:column;gap:8px"><div class="grid"><label class="f">날짜<input id="tv-date" type="date" value="'+today()+'"></label><label class="f">가치 (만원)<input id="tv-price" type="number" placeholder="실거래가나 KB시세"></label><label class="f">메모<input id="tv-note" type="text" placeholder="예: 같은 평형 실거래"></label></div><div class="row"><button class="btn pri" type="submit">가치 기록 추가</button></div></form>'+
-      '<p class="sub">취득하지 않은 물건도 계속 기록하면, 놓친 물건이 얼마가 됐는지 나중에 비교할 수 있습니다.</p></section>'; }
+      (A&&p.stage==='pass'?'<div class="grid"><label class="f">낙찰가 (만원) · 우리가 안 들어간 물건도 기록<input id="bw2" type="number" value="'+esc(bid.winPrice||'')+'" data-bid="winPrice"></label><label class="f">입찰 인원 (명)<input id="bn2" type="number" value="'+esc(bid.bidders||'')+'" data-bid="bidders"></label><label class="f">우리 판단가 (만원)<input id="be2" type="number" value="'+esc(bid.expPrice||'')+'" data-bid="expPrice"></label></div>':'')+
+      (gap!=null?'<p>낙찰가가 우리 '+(+bid.ourBid?'입찰가':'판단가')+'보다 <b>'+won(Math.abs(gap))+(gap>=0?' 높았습니다':' 낮았습니다')+'</b>.</p>':'')+
+      '<dl class="kv"><div><dt>'+(p.outcome==='acquired'?'취득가':+bid.winPrice?'낙찰가':'검토 당시 기준가')+'</dt><dd>'+won(base)+'</dd></div><div><dt>최근 거래·가치</dt><dd>'+(lv?won(lv.price):'-')+'</dd></div><div><dt>변동</dt><dd>'+(lv&&base?(df<0?'-':'+')+(df?won(Math.abs(df)):'0')+' ('+((lv.price/base-1)*100).toFixed(1)+'%)':'-')+'</dd></div></dl>'+spark(vs,base)+
+      '<div class="row">'+(q?ln('https://m.land.naver.com/search/result/'+q,'네이버 부동산에서 보기'):'')+ln('https://rt.molit.go.kr/','국토부 실거래가')+(p.hid?ln('https://www.hauction.co.kr/search/auction/'+encodeURIComponent(p.hid),'행크옥션 결과'):'')+'</div>'+
+      (p.rtAt?'<p class="sub">실거래 자동 확인: '+esc(p.rtAt)+(p.rtDone?' · 거래가 확인돼 더 조회하지 않습니다':' · 아직 거래 없음')+'</p>':'')+
+      vs.slice().reverse().map(v=>'<p class="sub">'+esc(v.date)+' · <b>'+esc(v.kind||'가치')+'</b> '+won(v.price)+(v.note?' · '+esc(v.note):'')+(v.auto?' · 자동':'')+'</p>').join('')+
+      '<form data-form="val" style="display:flex;flex-direction:column;gap:8px"><div class="grid"><label class="f">날짜<input id="tv-date" type="date" value="'+today()+'"></label><label class="f">종류<select id="tv-kind"><option>실거래</option><option>매물 호가</option><option>전월세</option><option>시세</option></select></label><label class="f">금액 (만원)<input id="tv-price" type="number" placeholder="거래가나 호가"></label><label class="f">메모<input id="tv-note" type="text" placeholder="예: 같은 동 2층, 네이버 부동산"></label></div><div class="row"><button class="btn pri" type="submit">기록 추가</button></div></form>'+
+      '<p class="sub">패찰하거나 패스한 물건도 낙찰가와 이후 거래를 적어 두면, 우리 판단이 얼마나 맞았는지 나중에 비교할 수 있습니다.</p></section>'; }
   /* 의견 */
   h+='<section class="card"><div class="row between"><h3>의견 '+S.comments.length+'건</h3>'+(p.stage==='review'?'<span class="pill">임장 찬성 '+Object.values(ap).filter(v=>v==='yes').length+' / 필요 '+need()+'</span>':'')+'</div>';
   h+=S.comments.slice().sort((a,b)=>a.at-b.at).map(c=>'<div class="cmt"><div class="row"><b>'+esc(nm(c.uid))+'</b><span class="pill">'+esc(c.angle||'기타')+'</span><span class="sub">'+new Date(c.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</span></div><p>'+esc(c.text)+'</p></div>').join('')||'<p class="sub">아직 의견이 없습니다. 시세, 권리, NPL, 입지 중 본 관점을 골라 남겨 주세요.</p>';
@@ -736,10 +798,9 @@ function detail(p){
 function spark(vs,base){ const pts=(base?[{price:base}]:[]).concat(vs); if(pts.length<2) return ''; const ys=pts.map(x=>+x.price), lo=Math.min(...ys), hi=Math.max(...ys), W=300, H=56;
   const X=i=>6+i*(W-12)/(pts.length-1), Y=v=>hi===lo?H/2:H-8-(v-lo)/(hi-lo)*(H-16);
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="가치 변화" style="width:100%;max-width:360px;height:auto"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="'+pts.map((x,i)=>X(i).toFixed(1)+','+Y(+x.price).toFixed(1)).join(' ')+'"/><circle cx="'+X(pts.length-1)+'" cy="'+Y(ys[ys.length-1])+'" r="4" fill="var(--accent)"/></svg>'; }
-function followView(by){ const all=by(['done','pass']), l=all.filter(useOK);
-  let h='<h2>지나간 물건과 가치 추적</h2><p class="sub">실제로 취득한 물건과 검토만 한 물건을 모두 남기고, 이후 가치를 계속 기록합니다.</p>'+useBar(all);
-  h+=l.length?'<div class="cards">'+l.map(p=>{ const base=basePrice(p), lv=lastVal(p), ch=lv&&base?(lv.price/base-1)*100:null;
-    return cwrap(p,'<button class="card" data-open="'+p.id+'"><div class="row between"><span class="case">'+esc(p.caseNo)+'</span><span class="row"><span class="pill">'+dealOf(p)+'</span><span class="pill '+(p.outcome==='acquired'?'good':'')+'">'+(p.outcome==='acquired'?'실제 취득':'검토만 함')+'</span></span></div><p>'+esc(p.addr||'')+'</p><p class="sub">기준가 '+won(base)+' · 최근 가치 '+(lv?won(lv.price)+' ('+esc(lv.date)+')':'기록 없음')+(ch==null?'':' · '+(ch>=0?'+':'')+ch.toFixed(1)+'%')+'</p></button>'); }).join('')+'</div>':'<div class="empty">'+useEmpty(all,'입찰·계약 결과가 확정되거나 패스한 물건이 여기에 쌓입니다.')+'</div>';
+function followView(by){ const all=by(['done','pass']).sort((a,b)=>(b.saleDate||'').localeCompare(a.saleDate||'')), l=all.filter(useOK); if(all.length&&!l.length){ S.use='all'; return followView(by); }
+  let h='<h2>결과와 이후 추적</h2><p class="sub">낙찰, 패찰, 패스한 물건을 모두 남기고 낙찰가와 이후 거래를 기록합니다.</p>'+useBar(all);
+  h+=l.length?'<div class="cards">'+l.map(p=>cwrap(p,card0(p,'follow'))).join('')+'</div>':'<div class="empty">'+useEmpty(all,'입찰·계약 결과가 확정되거나 패스한 물건이 여기에 쌓입니다.')+'</div>';
   return h; }
 /* 추천 */
 const skipN=r=>S.members.filter(m=>(r.skip||{})[m]).length;
@@ -759,10 +820,12 @@ function recBase(){ const used=new Set(Object.values(S.props).map(p=>p.caseNo)),
 function recList(){ const n=(S.prefs||{}).count||10, seen={}; return recBase().filter(useOK).filter(r=>{ if(isMine(r)) return true; if((S.prefs||{}).mineOnly&&hasPrefs()) return false; const k=useOf(r)+subOf(r); seen[k]=(seen[k]||0)+1; return seen[k]<=n;}); }
 function skipBar(){ const n=S.recs.filter(allSkip).length; return n||S.showSkipped?'<div class="row"><button class="btn" data-act="skipped">'+(S.showSkipped?'추천 목록으로 돌아가기':'모두 관심없음으로 빠진 물건 '+n+'건 보기')+'</button></div>':''; }
 function prefSummary(){ const f=S.prefs||{}, o=[]; const g=regsOf(f); if(g.length) o.push('지역 '+g.join('·')); if((f.types||[]).length) o.push(f.types.join('·')); if(f.maxPrice) o.push('최저가 '+f.maxPrice+'억 이하'); if(f.minFails) o.push('유찰 '+f.minFails+'회 이상'); if(f.nplOnly) o.push('NPL 협상 후보만'); if(f.amcOnly) o.push('유동화회사만'); return o; }
-function recCard(r){ const mine=isMine(r), sk=(r.skip||{})[S.me];
-  return '<div class="card'+(mine?' mine':'')+'"><div class="row between"><span class="row">'+(mine?'<span class="pill acc">내 조건</span>':'')+(r.pick?'<span class="pill acc">직접 고름</span>':'')+'<span class="pill">'+esc(subOf(r))+'</span>'+zonePill(r)+(r.example?'<span class="pill warn">예시 데이터</span>':'')+'</span>'+dday(r)+'</div>'+
-   '<div><div class="ttl">'+esc(r.addr)+'</div><div class="meta">'+esc(r.caseNo)+' · 매각 '+esc(r.saleDate||'미정')+' · 유찰 '+(r.fails||0)+'회'+(r.amc?' · 유동화회사':'')+'</div></div>'+metrics(r,true)+(r.note?'<p class="sub">'+esc(r.note)+'</p>':'')+(r.hid?'<div class="row"><a class="btn" target="_blank" rel="noopener" href="https://www.hauction.co.kr/search/auction/'+encodeURIComponent(r.hid)+'">행크옥션</a></div>':'')+
-   '<div class="row"><button class="btn pri" data-rec="'+r.id+'">광장으로 이동</button><button class="btn'+(sk?' on':'')+'" data-skip="'+r.id+'">'+(sk?'관심없음 취소':'관심없음')+'</button><button class="btn danger" data-recdel="'+r.id+'">삭제</button>'+(skipN(r)?'<span class="sub">관심없음 '+skipN(r)+' / '+S.members.length+'명</span>':'')+(r.src?'<span class="sub" style="margin-left:auto">'+esc(r.src)+'</span>':'')+'</div></div>'; }
+function recCard(r){ const mine=isMine(r), sk=(r.skip||{})[S.me], fl=(r.flags||[]).length;
+  return '<div class="card uc'+(mine||r.sel?' mine':'')+'"><div class="u1"><span class="row">'+(r.sel?'<span class="pill good">엄선</span>':'')+(mine?'<span class="pill acc">내 조건</span>':'')+(r.pick&&!r.sel?'<span class="pill acc">직접 고름</span>':'')+'<span class="pill">'+esc(subOf(r))+'</span>'+(r.example?'<span class="pill warn">예시 데이터</span>':'')+'</span>'+dday(r)+'</div>'+
+   '<div><div class="ttl">'+esc(r.addr)+'</div><div class="meta">'+esc(r.caseNo)+' · 매각 '+esc(r.saleDate||'미정')+' · 유찰 '+(r.fails||0)+'회'+(r.amc?' · 유동화회사':'')+'</div></div>'+n3h(n3of(r))+
+   '<div class="u4" style="flex-wrap:wrap;white-space:normal">'+(r.tags||[]).map(t=>'<span class="pill">'+esc(t)+'</span>').join('')+(fl?'<span class="pill warn">확인할 점 '+fl+'</span>':'')+'</div>'+
+   (r.note?'<p class="sub">'+esc(r.note)+'</p>':'')+studyDl(r)+(fl?'<details class="study"><summary>확인할 점 '+fl+'건</summary><ul class="flags">'+r.flags.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+
+   '<div class="row"><button class="btn pri" data-rec="'+r.id+'">광장으로</button>'+(r.hid?'<a class="btn" target="_blank" rel="noopener" href="https://www.hauction.co.kr/search/auction/'+encodeURIComponent(r.hid)+'">행크옥션</a>':'')+'<button class="btn'+(sk?' on':'')+'" data-skip="'+r.id+'">'+(sk?'관심없음 취소':'관심없음')+'</button><button class="btn danger" data-recdel="'+r.id+'">삭제</button>'+(skipN(r)?'<span class="sub">관심없음 '+skipN(r)+' / '+S.members.length+'명</span>':'')+'</div></div>'; }
 /* ---------- 추천: 수집 회차별 신규·변동, 압축 목록 ---------- */
 function batchDay(){ let b=''; S.recs.forEach(r=>{ [r.addedAt,r.changedAt].forEach(d=>{ if(d&&d>b) b=d; }); }); return b; }
 const isNew=(r,b)=>!!b&&r.addedAt===b, isChg=(r,b)=>!!b&&r.changedAt===b&&r.addedAt!==b;
@@ -772,13 +835,14 @@ function lrow(r,b){ const n=npl(r), pct=r.appraisal&&r.minPrice?Math.round(r.min
    '<div class="l2"><span>최저 <b>'+won(r.minPrice)+'</b>'+(pct?' ('+pct+'%)':'')+'</span><span>청구 '+won(r.claim)+'</span>'+(r.fails?'<span>유찰 '+r.fails+'회</span>':'<span>신건</span>')+(n&&n.label?'<span class="pill '+n.cls+'">NPL 여지 '+esc(n.label)+'</span>':'')+'</div></button>'+
    (op?'<div class="lbody">'+recCard(r)+'</div>':'')+'</div>'; }
 function recView(){ const hp=hasPrefs(), narrow=hp&&!S.recAll; if(!narrow){ const rb=recBase(); if(rb.length&&!rb.some(useOK)) S.use='all'; } const all=narrow?recBase():recBase().filter(useOK), sum=prefSummary(), b=batchDay();
-  const scope=narrow?all.filter(r=>isMine(r)||r.pick):all;
+  const sel=recBase().filter(r=>r.sel&&!isPast(r)), scope=(narrow?all.filter(r=>isMine(r)||r.pick):all).filter(r=>!(r.sel&&!isPast(r)));
   const groups={new:scope.filter(r=>isNew(r,b)),chg:scope.filter(r=>isChg(r,b)),all:scope};
   const seg=S.recSeg||(groups.new.length?'new':groups.chg.length?'chg':'all'); if(S.recs.length&&!S.recSeg) S.recSeg=seg;
   const l=groups[seg]||scope, md=b?(+b.slice(5,7))+'월 '+(+b.slice(8,10))+'일':'';
   let h='<div class="mybox"><div class="row between"><h2>'+esc(S.live?nm(S.me)+'님의 물건':'추천 물건')+'</h2><button class="btn" data-tab="prefs">'+(hp?'내 조건 바꾸기':'내 조건 설정')+'</button></div>'+
    (hp?'<p class="sub">내 조건: '+esc(sum.join(' · '))+'</p>':'<p class="sub">아직 내 조건이 없어 수집된 물건을 모두 보여 줍니다. 관심 지역과 용도를 정하면 맞는 물건만 추려집니다.</p>')+
-   (b?'<p class="batch">최근 수집 '+md+' · 매주 월·목 아침 업데이트</p>':'')+'</div>';
+   (b?'<p class="batch">최근 수집 '+md+' · 월·목 아침에 엄선 물건 최대 2건</p>':'')+'</div>';
+  if(sel.length) h+='<div class="sec"><h2>엄선 물건</h2><span>기준을 모두 통과한 물건만, 한 번에 최대 2건</span></div><div class="cards">'+sel.map(recCard).join('')+'</div><div class="sec"><h2>그 밖의 물건</h2></div>';
   h+='<div class="row between"><div class="seg" role="tablist" aria-label="목록 구분">'+[['new','신규'],['chg','변동'],['all','전체']].map(([k,t])=>'<button role="tab" data-seg="'+k+'" aria-selected="'+(seg===k)+'">'+t+' <b>'+groups[k].length+'</b></button>').join('')+'</div>'+
    (hp?'<label class="sub" style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" data-recall="1"'+(S.recAll?' checked':'')+'>조건 밖도</label>':'')+'</div>';
   h+=(narrow?'':useBar(recBase()))+skipBar();
@@ -814,7 +878,8 @@ document.addEventListener('click',e=>{
   const phb=e.target.closest('[data-ph]'); if(phb){ S.viewPhoto=phb.dataset.ph||null; return render(true); }
   const rg=e.target.closest('[data-reg]'); if(rg){ const i=$('p-regions'), k=rg.dataset.reg; let a=i.value.split(/[,\s]+/).filter(Boolean); a=a.includes(k)?a.filter(x=>x!==k):a.concat([k]); i.value=a.join(', '); rg.setAttribute('aria-pressed',a.includes(k)); return; }
   const gb=e.target.closest('[data-guide]'); if(gb){ const a=gb.dataset.guide; if(a==='skip') guideEnd(); else if(a==='open') guideGo(0); else guideGo(gstep+(a==='next'?1:-1)); return; }
-  const tv=e.target.closest('[data-tovisit]'); if(tv){ const k=tv.dataset.tovisit, pp=k&&S.props[k]; if(!pp||pp.stage!=='review') return; if(db) merge(S.props[k],{stage:'visit'}); upd(k,{stage:'visit'}); S.ok='임장 탭으로 넘겼습니다: '+(pp.caseNo||pp.addr||''); if(S.open===k) return openProp(null); return render(true); }
+  const tv=e.target.closest('[data-tovisit]'); if(tv){ const k=tv.dataset.tovisit, pp=k&&S.props[k]; if(!pp||pp.stage!=='review') return; if(db) merge(S.props[k],{stage:'visit',vlog:true}); upd(k,{stage:'visit',vlog:true}); S.ok='임장 탭으로 넘겼습니다: '+(pp.caseNo||pp.addr||''); if(S.open===k) return openProp(null); return render(true); }
+  const vm=e.target.closest('[data-vmove]'); if(vm){ const a=vm.dataset.vmove.split(':'), pp=S.props[a[0]]; if(!pp) return; const ps=vDay(pp.visitDate), i=ps.findIndex(x=>x.id===a[0]), j=i+ +a[1]; if(i<0||j<0||j>=ps.length) return; const t=ps[i]; ps[i]=ps[j]; ps[j]=t; ps.forEach((x,n)=>{ if(vOrd(S.props[x.id])!==n+1||S.props[x.id].vorder==null){ if(db) merge(S.props[x.id],{vorder:n+1}); upd(x.id,{vorder:n+1}); } }); return render(true); }
   const pdl=e.target.closest('[data-propdel]'); if(pdl){ const k=pdl.dataset.propdel, pp=k&&S.props[k]; if(!pp||!canDel(pp)) return; if(pdl.dataset.sure!=='1'){ pdl.dataset.sure='1'; pdl.textContent='한 번 더 누르면 의견·사진까지 완전히 삭제'; return; }
     if(db){ ['comments','photos'].forEach(c=>{ let u=null, done=false; try{ u=db.collection('props/'+k+'/'+c).onSnapshot(sn=>{ if(done) return; done=true; sn.docs.forEach(d=>db.doc('props/'+k+'/'+c+'/'+d.id).delete().catch(()=>{})); setTimeout(()=>{ try{ u&&u(); }catch(_){} },0); },()=>{}); }catch(_){} }); db.doc('props/'+k).delete().catch(fail); }
     delete S.props[k]; S.ok='삭제했습니다: '+(pp.caseNo||pp.addr||''); if(S.open===k) return openProp(null); return render(true); }
@@ -844,6 +909,7 @@ document.addEventListener('click',e=>{
     case 'cancel': S.adding=false; S.editing=false; return render(true);
     case 'edit': S.editing=true; return render(true);
     case 'back': return openProp(null);
+    case 'trip-opt': { const ps=vDay(d.i==='none'?'':d.i), o=vOpt(ps); o.forEach((x,i)=>{ if(db) merge(S.props[x.id],{vorder:i+1}); upd(x.id,{vorder:i+1}); }); S.ok='가까운 순서로 동선을 다시 잡았습니다. 순서는 화살표로 바꿀 수 있습니다.'; return render(true); }
     case 'trip-toggle': { const cur=(S.tripOpen||{})[d.i]===undefined?!(d.i!=='none'&&d.i<today()):!!S.tripOpen[d.i]; S.tripOpen=Object.assign({},S.tripOpen,{[d.i]:!cur}); return render(true); }
     case 'sp-add': case 'sp-del': { const sp=spIn(p), inv=sp.inv.map(x=>Object.assign({},x)); if(d.act==='sp-add') inv.push({name:String.fromCharCode(65+inv.length),cap:0}); else inv.splice(+d.i,1); const pt={tax:{split:{inv,nominee:Math.min(sp.nominee,inv.length-1)}}}; if(db) merge(S.props[id],pt); upd(id,pt); return render(true); }
     case 'ex-save': { const x=S.exd||{}, amt=parseFloat(x.amt)||0, item=String(x.item||'').trim(); if(!item||!amt){ S.exMsg='내용과 금액을 넣어 주세요.'; return render(true); }
@@ -855,11 +921,11 @@ document.addEventListener('click',e=>{
     case 'ex-del': { const k=d.i; if(S.exSure!==k){ S.exSure=k; setTimeout(()=>{ if(S.exSure===k){ S.exSure=null; render(); } },4000); return render(true); } S.exSure=null; S.exps=(S.exps||[]).filter(e=>e.id!==k); if(db) db.doc('props/'+id+'/expenses/'+k).delete().catch(fail); return render(true); }
     case 'fv-full': S.fvFull=true; render(true); return window.scrollTo(0,0);
     case 'fv-back': S.fvFull=false; render(true); return window.scrollTo(0,0);
-    case 'to-visit': upd(id,{stage:'visit'}); S.tab='visit'; return openProp(null);
-    case 'to-bid': if(p.fv){ if(db) merge(S.props[id],{stage:'bid'}); upd(id,{stage:'bid'}); S.ok='입찰·계약 탭에 올렸습니다. 임장 목록에는 그대로 남습니다.'; return render(true); } upd(id,{stage:'bid'}); S.tab='bid'; return openProp(null);
+    case 'to-visit': upd(id,{stage:'visit',vlog:true}); S.tab='visit'; return openProp(null);
+    case 'to-bid': if(p.fv){ if(db) merge(S.props[id],{stage:'bid'}); upd(id,{stage:'bid'}); S.ok='입찰·계약 탭에 올렸습니다. 임장 목록에는 그대로 남습니다.'; return render(true); } upd(id,{stage:'bid',vlog:true}); S.tab='bid'; return openProp(null);
     case 'go-bid': S.tab='bid'; S.fvFull=false; try{history.replaceState(null,'','#bid');}catch(_){} render(true); return window.scrollTo(0,0);
     case 'bid-undo': if(db) merge(S.props[id],{stage:'visit'}); upd(id,{stage:'visit'}); S.ok='입찰 검토를 취소하고 임장 단계로 되돌렸습니다.'; return render(true);
-    case 'pass': upd(id,{stage:'pass',outcome:'reviewed'}); S.tab='follow'; return openProp(null);
+    case 'pass': { const keep=p.stage==='visit'; if(db) merge(S.props[id],{stage:'pass',outcome:'reviewed'}); upd(id,keep?{stage:'pass',outcome:'reviewed',vlog:true}:{stage:'pass',outcome:'reviewed'}); if(keep&&S.tab==='visit'){ S.ok='패스로 표시했습니다. 임장 기록은 그대로 남고, 추적 탭에서 낙찰가를 적을 수 있습니다.'; return openProp(null); } S.tab='follow'; return openProp(null); }
     case 'close': upd(id,{stage:'done',outcome:(p.bid||{}).result==='won'?'acquired':'reviewed'}); S.tab='follow'; return openProp(null);
     case 'next-round': { const hist=(p.history||[]).concat([{saleDate:p.saleDate||'',minPrice:p.minPrice||0,result:'유찰'}]);
       upd(id,{stage:'review',history:hist,minPrice:num('nx-min')||p.minPrice,saleDate:val('nx-date'),fails:(+p.fails||0)+1,approvals:Object.fromEntries(Object.keys(p.approvals||{}).map(k=>[k,''])),commented:Object.fromEntries(Object.keys(p.commented||{}).map(k=>[k,false])),bid:{join:'',result:'',ourBid:0,winPrice:0}}); S.tab='review'; return openProp(null); }
@@ -867,6 +933,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{ const t=e.target,id=S.open;
   if(t.dataset&&t.dataset.trip){ const k=t.dataset.trip, g={goal:t.value.trim().slice(0,120),by:S.me||'',at:Date.now()}; S.trips=Object.assign({},S.trips,{[k]:g}); if(db) db.doc('trips/'+k).set(g).catch(fail); return; }
+  if(t.dataset&&t.dataset.vdate){ const k=t.dataset.vdate, v=t.value; if(!v||!S.props[k]) return; const pt={visitDate:v,vorder:vDay(v).length+1}; if(db) merge(S.props[k],pt); upd(k,pt); S.ok=fvDay(v).split(' · ')[0]+' 임장 계획에 담았습니다.'; return render(true); }
   if(t.dataset&&t.dataset.recall){ S.recAll=t.checked; S.recSeg=null; return render(true); }
   if(t.id==='ex-file'){ const f=(t.files||[])[0]; if(!f) return; S.exMsg='증빙 사진 읽는 중'; render(true); shrink(f).then(img=>{ S.exd=Object.assign({},S.exd,{img}); S.exMsg=''; render(true); }).catch(er=>{ S.exMsg=er&&er.message==='video'?'영상은 붙일 수 없습니다.':'사진을 읽지 못했습니다. 다시 골라 주세요.'; render(true); }); return; }
   if(t.dataset&&t.dataset.exd){ S.exd=Object.assign({},S.exd,{[t.dataset.exd]:t.type==='checkbox'?t.checked:t.value}); return; }
@@ -885,9 +952,10 @@ document.addEventListener('change',e=>{ const t=e.target,id=S.open;
 document.addEventListener('submit',e=>{ e.preventDefault(); const k=e.target.dataset.form;
   if(k==='prop'){ if(!val('f-caseNo')){S.err='사건번호나 물건 이름을 입력해 주세요.';return render(true);}
     const d={deal:val('f-deal'),caseNo:val('f-caseNo'),court:val('f-court'),addr:val('f-addr'),type:val('f-type'),appraisal:num('f-appraisal'),minPrice:num('f-minPrice'),claim:num('f-claim'),maxLien:num('f-maxLien'),creditor:val('f-creditor'),fails:num('f-fails'),saleDate:val('f-saleDate'),amc:$('f-amc').checked,kb:num('f-kb'),lot:val('f-lot'),zone:val('f-zone'),flags:$('f-flags').value.split('\n').map(x=>x.trim()).filter(Boolean)};
+    { const g=val('f-geo').split(/[,\s]+/).map(parseFloat); if(g.length>=2&&g[0]>30&&g[0]<40&&g[1]>120&&g[1]<135){ d.lat=g[0]; d.lng=g[1]; } }
     if(S.open){ S.editing=false; upd(S.open,d); render(true);} else { d.source='직접'; createProp(d);} }
   if(k==='cmt'){ const text=val('c-text'); if(!text) return; addComment(S.open,{uid:S.me||'me',angle:val('c-angle'),text,at:Date.now()}); upd(S.open,{commented:{[S.me||'me']:true}}); $('c-text').value=''; }
-  if(k==='val'){ const pr=num('tv-price'); if(!pr){S.err='가치를 만원 단위로 입력해 주세요.';return render(true);} const p=S.props[S.open]; upd(S.open,{values:(p.values||[]).concat([{date:val('tv-date')||today(),price:pr,note:val('tv-note')}])}); if(db) render(true); }
+  if(k==='val'){ const pr=num('tv-price'); if(!pr){S.err='금액을 만원 단위로 입력해 주세요.';return render(true);} const p=S.props[S.open]; upd(S.open,{values:(p.values||[]).concat([{date:val('tv-date')||today(),kind:val('tv-kind')||'실거래',price:pr,note:val('tv-note')}])}); if(db) render(true); }
   if(k==='name'){ return saveName(val('my-name')); }
   if(k==='prefs'){ if($('p-name')&&val('p-name')&&val('p-name')!==(S.mnames[S.me]||'')) saveName(val('p-name')); savePrefs({regions:val('p-regions'),maxPrice:num('p-max'),minFails:num('p-fails'),count:num('p-count')||10,types:[...document.querySelectorAll('[data-ptype]:checked')].map(x=>x.dataset.ptype),nplOnly:$('p-npl').checked,amcOnly:$('p-amc').checked,mineOnly:$('p-mine').checked}); S.err=''; S.tab='rec'; render(true); }
 });
