@@ -405,13 +405,13 @@ function render(force){
   const hot=st=>by(st).filter(p=>pending(p).length).length;
   $('nav').innerHTML=TABS.map(([k,l])=>{ let c='';
     if(k==='rec'){ const bd=batchDay(); c='<span class="cnt">'+recBase().filter(r=>(!hasPrefs()||isMine(r)||r.pick)&&isNew(r,bd)).length+'</span>'; }
-    if(k==='follow') c='<span class="cnt">'+by(['done','pass']).length+'</span>';
+    if(k==='follow'){ const rn=rtNews().length; c='<span class="cnt'+(rn?' hot':'')+'">'+(rn||by(['done','pass']).length)+'</span>'; }
     if(k==='review'||k==='visit'||k==='bid'){ const n=k==='visit'?list.filter(vHas).length:by([k]).length,h=hot([k]); c='<span class="cnt'+(h?' hot':'')+'">'+(h||n)+'</span>'; }
     return '<button data-tab="'+k+'"'+(gstep>=0&&GUIDE[gstep][0]===k?' class="spot"':'')+' aria-current="'+(S.tab===k)+'">'+l+c+'</button>'; }).join('');
   $('who').innerHTML=S.live?('<i>'+esc((nm(S.me)||'나').slice(0,1))+'</i><span>'+esc(nm(S.me))+' <small>멤버 '+S.members.length+'명</small></span>'):(S.ready?'<small>미리보기 (저장 안 됨)</small>':'');
   let h=S.err?'<div class="alert">'+esc(S.err)+'</div>':''; S.err=''; if(S.ok){ h+='<div class="alert ok" role="status">'+esc(S.ok)+'</div>'; S.ok=''; }
   if(S.ready&&!S.live) h+='<div class="note">로그인한 멤버로 열어야 내용이 저장되고 서로 보입니다. 지금 입력하는 내용은 이 화면에만 남습니다.</div>';
-  h+=nameBox();
+  h+=nameBox(); if(!S.open) h+=rtLine();
   if(S.open&&S.props[S.open]){ const op=Object.assign({id:S.open},S.props[S.open]); h+=fvOn(op)&&!S.fvFull?fieldDetail(op):detail(op); }
   else if(S.tab==='rec') h+=reqLine()+recView();
   else if(S.tab==='prefs') h+=prefsView();
@@ -441,7 +441,7 @@ const goN=p=>p.stage==='review'?Object.values(p.approvals||{}).filter(v=>v==='ye
 function cwrap(p,c){ const go=p.stage==='review', dl=canDel(p); return go||dl?'<div class="cwrap">'+c+'<div class="cacts">'+(go?'<button class="btn cdel" data-tovisit="'+p.id+'">임장으로</button>':'')+(dl?'<button class="btn danger cdel" data-propdel="'+p.id+'">삭제</button>':'')+'</div></div>':c; }
 function card(p){ return cwrap(p,card0(p)); }
 function card0(p,tab){ tab=tab||p.stage; const pd=pending(p), fl=(p.flags||[]).length, b=p.bid||{}, end=p.stage==='done'||p.stage==='pass', lv=lastVal(p);
-  const st=end?(b.result&&RS[b.result]?'<span class="pill '+RS[b.result][0]+'">'+RS[b.result][1]+'</span>':'<span class="pill">'+(p.stage==='pass'?'패스':'검토만 함')+'</span>')+(p.outcome==='acquired'?'<span class="pill good">취득</span>':'')
+  const st=end?(b.result&&RS[b.result]?'<span class="pill '+RS[b.result][0]+'">'+RS[b.result][1]+'</span>':'<span class="pill">'+(p.stage==='pass'?'패스':'검토만 함')+'</span>')+(p.outcome==='acquired'?'<span class="pill good">취득</span>':'')+(rtNew(p)?'<span class="pill crit">실거래 새로 확인</span>':'')
     :(p.stage==='review'&&p.createdBy&&p.createdBy!==S.me&&!(p.commented||{})[S.me]?'<span class="pill crit">내 검토 필요</span>':pd.length?'<span class="pill crit">확인 필요 '+pd.length+'</span>':'<span class="pill good">확인 완료</span>');
   return '<button class="card uc'+(urgOn(p)?' urgent':'')+'" data-open="'+p.id+'">'+ubar(p)+'<div class="u1"><span class="row"><span class="pill acc">'+esc(p.type||dealOf(p))+'</span>'+st+(goN(p)?'<span class="pill good">임장 가자 '+goN(p)+'</span>':'')+'</span>'+(isAuc(p)&&!end?dday(p):'')+'</div>'+
    '<div><div class="ttl">'+esc(p.addr||'주소 미입력')+'</div><div class="meta">'+esc(p.caseNo||'')+(p.saleDate?' · '+(isAuc(p)?'매각 ':'계약 ')+esc(p.saleDate):'')+(p.visitDate?' · 임장 '+esc(p.visitDate.slice(5)):'')+'</div></div>'+n3h(n3of(p,tab))+
@@ -553,7 +553,8 @@ const fvList=()=>Object.entries(S.props).map(([id,p])=>Object.assign({id},p)).fi
 const vHas=p=>!!p&&(p.stage==='visit'||(['bid','done','pass'].includes(p.stage)&&!!(p.fv||p.vlog||p.visitDate)));
 const vOrd=p=>p.vorder!=null&&p.vorder!==''?+p.vorder:(p.fv?(+p.fv.order||99):99);
 const vList=()=>Object.entries(S.props).map(([id,p])=>Object.assign({id},p)).filter(vHas).sort((a,b)=>vOrd(a)-vOrd(b)||((a.createdAt||0)-(b.createdAt||0)));
-const vDay=d=>vList().filter(x=>(x.visitDate||'')===(d||''));
+const vDates=p=>[p.visitDate||''].concat((p.vdates||[]).filter(d=>d&&d!==p.visitDate));
+const vDay=d=>vList().filter(x=>vDates(x).includes(d||''));
 const vTitle=p=>(p.fv&&p.fv.title)||p.addr||p.caseNo||'';
 const vProg=p=>{ const ck=p.checks||{}, it=visitChecks(p); return [it.filter(c=>ck[c[0]]).length,it.length]; };
 const geoOK=p=>!!(+p.lat&&+p.lng);
@@ -624,7 +625,7 @@ function fieldDetail(p){ const l=vDay(p.visitDate), f=p.fv, no=l.findIndex(x=>x.
 const WD=['일','월','화','수','목','금','토'];
 function fvDay(d){ if(!d) return '날짜 미정'; const t=new Date(d+'T00:00:00+09:00'); if(isNaN(t)) return esc(d); const n=Math.round((Date.parse(d)-Date.parse(today()))/864e5);
   return (+d.slice(5,7))+'월 '+(+d.slice(8,10))+'일 ('+WD[new Date(Date.parse(d)).getUTCDay()]+')'+(n===0?' · 오늘':n===1?' · 내일':n>1?' · '+n+'일 뒤':' · 다녀옴'); }
-function fvGroups(l){ const g={}; l.forEach(p=>{ const d=p.visitDate||''; (g[d]=g[d]||[]).push(p); }); const t=today();
+function fvGroups(l){ const g={}; l.forEach(p=>{ vDates(p).forEach(d=>{ (g[d]=g[d]||[]).push(p); }); }); const t=today();
   return Object.keys(g).sort((a,b)=>{ const fa=a&&a>=t, fb=b&&b>=t; if(!a||!b) return a?-1:b?1:0; if(fa!==fb) return fa?-1:1; return fa?(a<b?-1:1):(a<b?1:-1); }).map(d=>[d,g[d]]); }
 function fvRoute(l){
   if(!l.length) return '<h2>임장</h2><div class="empty">광장에서 "임장으로"를 누른 물건이 여기에 모입니다. 날짜를 정하면 그날 계획으로 묶이고, 입찰로 넘기거나 패스해도 기록은 남습니다.</div>';
@@ -822,6 +823,9 @@ const RTAPI={'빌라':'RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade','아파트':'RT
 const rtJibun=p=>p.jibun||((/(?:동|가|리)\s+(산?\d+(?:-\d+)?)/.exec(String(p.lot||p.addr||''))||[])[1]||'');
 const rtSpec=p=>{ const t=[p.spec,(p.fv||{}).spec,p.addr].filter(Boolean).join(' '), a=/([\d.]+)\s*㎡/.exec(t), f=/(\d+)층/.exec(t); return {area:+p.area||(a?+a[1]:0),floor:+p.floor||(f?+f[1]:0)}; };
 const rtNeed=p=>(p.stage==='done'||p.stage==='pass')&&!p.rtDone&&p.outcome!=='acquired'&&!!p.bcode&&!!RTAPI[p.type]&&!!rtJibun(p)&&!!p.saleDate&&p.saleDate<today();
+const rtNew=p=>!!(p&&p.rtFoundAt)&&!((p.rtSeen||{})[S.me||'me']>=p.rtFoundAt);
+const rtNews=()=>Object.entries(S.props).map(([id,p])=>Object.assign({id},p)).filter(rtNew);
+function rtLine(){ const l=rtNews(); if(!l.length||S.tab==='follow') return ''; return '<button class="reqline" data-tab="follow"><span><span class="pill crit">실거래</span> <b>실거래가가 새로 확인된 물건 '+l.length+'건</b> · '+esc(String(l[0].addr||l[0].caseNo||'').slice(0,22))+(l.length>1?' 외':'')+'</span><span class="go">추적에서 보기</span></button>'; }
 const rtCache={};
 async function rtFetch(api,lawd,ym){ const k=api+lawd+ym; if(rtCache[k]) return rtCache[k]; const key=S.rtKey.includes('%')?S.rtKey:encodeURIComponent(S.rtKey);
   const r=await fetch('https://apis.data.go.kr/1613000/'+api+'?serviceKey='+key+'&LAWD_CD='+lawd+'&DEAL_YMD='+ym+'&pageNo=1&numOfRows=1000'), x=new DOMParser().parseFromString(await r.text(),'text/xml');
@@ -835,7 +839,7 @@ async function rtRun(){ if(S.rtBusy||!S.rtKey||!db) return; const t=today(), cur
       while(ym<=cur&&n++<14){ const items=await rtFetch(RTAPI[p.type],String(p.bcode).slice(0,5),ym.replace('-',''));
         items.filter(x=>x.jibun===jb&&x.price&&x.date>p.saleDate&&!/O/i.test(x.cancel)&&(!sp.area||Math.abs(x.area-sp.area)<1)&&(!sp.floor||x.floor===sp.floor)).forEach(x=>{ const rk=x.date+'/'+x.price+'/'+x.floor; if(vals.some(v=>v.rk===rk)) return; vals.push({date:x.date,kind:'실거래',price:x.price,note:'전용 '+x.area+'㎡ '+x.floor+'층'+(sp.area&&sp.floor?'':' · 같은 지번, 호수는 직접 확인'),auto:true,rk}); add++; });
         ym=ymNext(ym); }
-      const pt={rtAt:t,rtYm:cur}; if(add){ pt.values=vals; pt.rtDone=true; found++; } merge(S.props[p.id],pt); await db.doc('props/'+p.id).update(pt); }
+      const pt={rtAt:t,rtYm:cur}; if(add){ pt.values=vals; pt.rtDone=true; pt.rtFoundAt=Date.now(); found++; } merge(S.props[p.id],pt); await db.doc('props/'+p.id).update(pt); }
     S.rtMsg=found?'실거래가 새로 확인된 물건 '+found+'건':'새로 올라온 실거래 없음'; }
   catch(e){ const m=String((e&&e.message)||e); S.rtMsg='실거래 확인을 못 했습니다: '+(/NOT_REGISTERED|등록되지/.test(m)?'인증키가 아직 등록되지 않았습니다. 발급 직후에는 한두 시간 걸릴 수 있습니다.':/Failed to fetch/.test(m)?'공공데이터 서버에 연결하지 못했습니다.':m.slice(0,80)); }
   S.rtBusy=false; render(); }
@@ -843,8 +847,8 @@ function rtBox(){ if(!S.live) return ''; const n=Object.values(S.props).filter(r
   if(!S.rtKey) return S.admin?'<div class="note"><b>실거래 자동 확인</b> 공공데이터포털(data.go.kr)에서 받은 인증키를 넣으면, 추적 중인 물건에 새 실거래가 올라왔는지 이 탭을 열 때 자동으로 확인합니다. 거래가 확인된 물건은 다시 조회하지 않습니다.<div class="row" style="margin-top:8px"><input id="rt-key" type="text" autocomplete="off" placeholder="인증키 붙여넣기" style="flex:1;min-width:0"><button class="btn" data-act="rt-save">저장</button></div></div>':'';
   if(!S.rtRan){ S.rtRan=true; setTimeout(rtRun,300); }
   return '<p class="sub">실거래 자동 확인 켜짐 · 확인 대상 '+n+'건'+(S.rtMsg?' · '+esc(S.rtMsg):'')+(S.admin?' <button class="btn" style="min-height:30px;padding:2px 10px;font-size:12.5px" data-act="rt-clear">인증키 지우기</button>':'')+'</p>'; }
-function followView(by){ const all=by(['done','pass']).sort((a,b)=>(b.saleDate||'').localeCompare(a.saleDate||'')), l=all.filter(useOK); if(all.length&&!l.length){ S.use='all'; return followView(by); }
-  let h='<h2>결과와 이후 추적</h2><p class="sub">낙찰, 패찰, 패스한 물건을 모두 남기고 낙찰가와 이후 거래를 기록합니다.</p>'+rtBox()+useBar(all);
+function followView(by){ const all=by(['done','pass']).sort((a,b)=>((rtNew(b)?1:0)-(rtNew(a)?1:0))||(b.saleDate||'').localeCompare(a.saleDate||'')), rn=all.filter(rtNew), l=all.filter(useOK); if(all.length&&!l.length){ S.use='all'; return followView(by); }
+  let h='<h2>결과와 이후 추적</h2><p class="sub">낙찰, 패찰, 패스한 물건을 모두 남기고 낙찰가와 이후 거래를 기록합니다.</p>'+(rn.length?'<div class="alert" role="status"><b>실거래가가 새로 확인된 물건 '+rn.length+'건</b><ul>'+rn.map(p=>{ const v=(p.values||[]).filter(x=>x.kind==='실거래').sort((a,b)=>a.date<b.date?1:-1)[0]; return '<li>'+esc(p.addr||p.caseNo||'')+(v?' · '+esc(v.date)+' '+won(v.price):'')+'</li>'; }).join('')+'</ul>물건을 열어 확인하면 알림이 사라집니다.</div>':'')+rtBox()+useBar(all);
   h+=l.length?'<div class="cards">'+l.map(p=>cwrap(p,card0(p,'follow'))).join('')+'</div>':'<div class="empty">'+useEmpty(all,'입찰·계약 결과가 확정되거나 패스한 물건이 여기에 쌓입니다.')+'</div>';
   return h; }
 /* 추천 */
@@ -913,6 +917,7 @@ function openProp(id){ S.open=id; S.fvFull=false; S.editing=false; S.comments=[]
   if(db&&id){ unsubE=db.collection('props/'+id+'/expenses').onSnapshot(s=>{S.exps=s.docs.map(d=>Object.assign({id:d.id},d.data()));names(S.exps.map(c=>c.by));render();},()=>{}); }
   if(db&&id){ unsubP=db.collection('props/'+id+'/photos').onSnapshot(s=>{S.photos=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.at||0)-(b.at||0));names(S.photos.map(c=>c.uid));render();},()=>{}); }
   if(db&&id){ unsubC=db.collection('props/'+id+'/comments').onSnapshot(s=>{S.comments=s.docs.map(d=>Object.assign({id:d.id},d.data()));names(S.comments.map(c=>c.uid));render();},()=>{}); }
+  { const rp=id&&S.props[id]; if(rp&&rtNew(rp)&&S.me){ const now=Date.now(); rp.rtSeen=Object.assign({},rp.rtSeen,{[S.me]:now}); if(db) db.doc('props/'+id).update({rtSeen:{[S.me]:now}}).catch(()=>{}); } }
   const op=id&&S.props[id]; if(op&&urgOn(op)&&S.me&&op.urgent.by!==S.me&&!(op.seen||{})[S.me]){ op.seen=Object.assign({},op.seen,{[S.me]:Date.now()}); if(db) db.doc('props/'+id).update({seen:{[S.me]:op.seen[S.me]}}).catch(()=>{}); }
   render(true); window.scrollTo(0,0); }
 const val=id=>{const e=$(id);return e?e.value.trim():'';}; const num=id=>{const v=parseFloat(val(id));return isNaN(v)?0:v;};
@@ -1005,7 +1010,7 @@ document.addEventListener('submit',e=>{ e.preventDefault(); const k=e.target.dat
     { const g=val('f-geo').split(/[,\s]+/).map(parseFloat); if(g.length>=2&&g[0]>30&&g[0]<40&&g[1]>120&&g[1]<135){ d.lat=g[0]; d.lng=g[1]; } }
     if(S.open){ S.editing=false; upd(S.open,d); render(true);} else { d.source='직접'; createProp(d);} }
   if(k==='cmt'){ const text=val('c-text'); if(!text) return; addComment(S.open,{uid:S.me||'me',angle:val('c-angle'),text,at:Date.now()}); upd(S.open,{commented:{[S.me||'me']:true}}); $('c-text').value=''; }
-  if(k==='val'){ const pr=num('tv-price'); if(!pr){S.err='금액을 만원 단위로 입력해 주세요.';return render(true);} const p=S.props[S.open]; upd(S.open,{values:(p.values||[]).concat([{date:val('tv-date')||today(),kind:val('tv-kind')||'실거래',price:pr,note:val('tv-note')}])}); if(db) render(true); }
+  if(k==='val'){ const pr=num('tv-price'); if(!pr){S.err='금액을 만원 단위로 입력해 주세요.';return render(true);} const p=S.props[S.open]; { const kd=val('tv-kind')||'실거래', now=Date.now(), pt={values:(p.values||[]).concat([{date:val('tv-date')||today(),kind:kd,price:pr,note:val('tv-note')}])}; if(kd==='실거래'){ pt.rtFoundAt=now; pt.rtSeen={[S.me||'me']:now}; } upd(S.open,pt); } if(db) render(true); }
   if(k==='name'){ return saveName(val('my-name')); }
   if(k==='prefs'){ if($('p-name')&&val('p-name')&&val('p-name')!==(S.mnames[S.me]||'')) saveName(val('p-name')); savePrefs({regions:val('p-regions'),maxPrice:num('p-max'),minFails:num('p-fails'),count:num('p-count')||10,types:[...document.querySelectorAll('[data-ptype]:checked')].map(x=>x.dataset.ptype),nplOnly:$('p-npl').checked,amcOnly:$('p-amc').checked,mineOnly:$('p-mine').checked}); S.err=''; S.tab='rec'; render(true); }
 });
@@ -1058,7 +1063,7 @@ async function start(){
     /* 매각기일이 지난 추천은 목록에서 빼고 저장소에서도 지웁니다 */
     old.forEach(r=>{ if(!PURGED[r.id]){ PURGED[r.id]=1; db.doc('recs/'+r.id).delete().catch(()=>{}); } });
     S.recs=all.filter(r=>!recPast(t)(r)); render(); },bad);
-  db.doc('config/rt').get().then(s=>{ if(s.exists){ S.rtKey=(s.data()||{}).key||''; render(); } }).catch(()=>{});
+  db.doc('config/rt').get().then(s=>{ if(s.exists){ S.rtKey=(s.data()||{}).key||''; if(S.rtKey&&!S.rtRan){ S.rtRan=true; setTimeout(rtRun,2000); } render(); } }).catch(()=>{});
   db.collection('trips').onSnapshot(s=>{ S.trips={}; s.docs.forEach(d=>{S.trips[d.id]=d.data()||{};}); render(); },()=>{});
   db.collection('members').onSnapshot(s=>{ S.members=s.docs.map(d=>d.id); S.mnames={}; s.docs.forEach(d=>{ const n=(d.data()||{}).name; if(n) S.mnames[d.id]=String(n).slice(0,12); }); S.mloaded=true; names(S.members); render(); },bad);
 }
