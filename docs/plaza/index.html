@@ -821,6 +821,7 @@ function spark(vs,base){ const pts=(base?[{price:base}]:[]).concat(vs); if(pts.l
 /* ---------- 실거래 자동 확인: 국토부 공개 자료를 추적 탭을 열 때 물건마다 하루 한 번 조회. 거래가 확인된 물건은 다시 조회하지 않음 ---------- */
 const RTAPI={'빌라':'RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade','아파트':'RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade','오피스텔':'RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade'};
 const rtJibun=p=>p.jibun||((/(?:동|가|리)\s+(산?\d+(?:-\d+)?)/.exec(String(p.lot||p.addr||''))||[])[1]||'');
+const rtDong=p=>((/(\S+(?:동|가|리))\s+산?\d/.exec(String(p.lot||p.addr||''))||[])[1]||'');
 const rtSpec=p=>{ const t=[p.spec,(p.fv||{}).spec,p.addr].filter(Boolean).join(' '), a=/([\d.]+)\s*㎡/.exec(t), f=/(\d+)층/.exec(t); return {area:+p.area||(a?+a[1]:0),floor:+p.floor||(f?+f[1]:0)}; };
 const rtNeed=p=>(p.stage==='done'||p.stage==='pass')&&!p.rtDone&&p.outcome!=='acquired'&&!!p.bcode&&!!RTAPI[p.type]&&!!rtJibun(p)&&!!p.saleDate&&p.saleDate<today();
 const rtNew=p=>!!(p&&p.rtFoundAt)&&!((p.rtSeen||{})[S.me||'me']>=p.rtFoundAt);
@@ -831,13 +832,13 @@ async function rtFetch(api,lawd,ym){ const k=api+lawd+ym; if(rtCache[k]) return 
   const r=await fetch('https://apis.data.go.kr/1613000/'+api+'?serviceKey='+key+'&LAWD_CD='+lawd+'&DEAL_YMD='+ym+'&pageNo=1&numOfRows=1000'), x=new DOMParser().parseFromString(await r.text(),'text/xml');
   const g=(e,...n)=>{ for(const t of n){ const c=e.getElementsByTagName(t)[0]; if(c&&c.textContent.trim()) return c.textContent.trim(); } return ''; };
   const code=g(x,'resultCode'), err=g(x,'returnAuthMsg','errMsg'); if(err||(code&&!/^0+$/.test(code))) throw new Error(err||g(x,'resultMsg')||code);
-  return rtCache[k]=[...x.getElementsByTagName('item')].map(e=>({jibun:g(e,'jibun','지번'),area:parseFloat(g(e,'excluUseAr','전용면적'))||0,floor:parseInt(g(e,'floor','층'))||0,price:parseInt(g(e,'dealAmount','거래금액').replace(/,/g,''))||0,date:[g(e,'dealYear','년'),g(e,'dealMonth','월').padStart(2,'0'),g(e,'dealDay','일').padStart(2,'0')].join('-'),cancel:g(e,'cdealType','해제여부')})); }
+  return rtCache[k]=[...x.getElementsByTagName('item')].map(e=>({jibun:g(e,'jibun','지번'),area:parseFloat(g(e,'excluUseAr','전용면적'))||0,floor:parseInt(g(e,'floor','층'))||0,price:parseInt(g(e,'dealAmount','거래금액').replace(/,/g,''))||0,date:[g(e,'dealYear','년'),g(e,'dealMonth','월').padStart(2,'0'),g(e,'dealDay','일').padStart(2,'0')].join('-'),cancel:g(e,'cdealType','해제여부'),umd:g(e,'umdNm','법정동')})); }
 const ymNext=ym=>{ let y=+ym.slice(0,4), m=+ym.slice(5,7)+1; if(m>12){ m=1; y++; } return y+'-'+String(m).padStart(2,'0'); };
 async function rtRun(){ if(S.rtBusy||!S.rtKey||!db) return; const t=today(), cur=t.slice(0,7), l=Object.entries(S.props).map(([id,p])=>Object.assign({id},p)).filter(p=>rtNeed(p)&&p.rtAt!==t); if(!l.length) return;
   S.rtBusy=true; S.rtMsg='실거래 확인 중 ('+l.length+'건)'; render(); let found=0;
-  try{ for(const p of l){ const sp=rtSpec(p), jb=rtJibun(p), vals=(p.values||[]).slice(), first=p.saleDate.slice(0,7); let add=0, n=0, ym=p.rtYm&&p.rtYm>first?p.rtYm:first;
+  try{ for(const p of l){ const sp=rtSpec(p), jb=rtJibun(p), dg=rtDong(p), vals=(p.values||[]).slice(), first=p.saleDate.slice(0,7); let add=0, n=0, ym=p.rtYm&&p.rtYm>first?p.rtYm:first;
       while(ym<=cur&&n++<14){ const items=await rtFetch(RTAPI[p.type],String(p.bcode).slice(0,5),ym.replace('-',''));
-        items.filter(x=>x.jibun===jb&&x.price&&x.date>p.saleDate&&!/O/i.test(x.cancel)&&(!sp.area||Math.abs(x.area-sp.area)<1)&&(!sp.floor||x.floor===sp.floor)).forEach(x=>{ const rk=x.date+'/'+x.price+'/'+x.floor; if(vals.some(v=>v.rk===rk)) return; vals.push({date:x.date,kind:'실거래',price:x.price,note:'전용 '+x.area+'㎡ '+x.floor+'층'+(sp.area&&sp.floor?'':' · 같은 지번, 호수는 직접 확인'),auto:true,rk}); add++; });
+        items.filter(x=>x.jibun===jb&&(!dg||!x.umd||x.umd===dg)&&x.price&&x.date>p.saleDate&&!/O/i.test(x.cancel)&&(!sp.area||Math.abs(x.area-sp.area)<1)&&(!sp.floor||x.floor===sp.floor)).forEach(x=>{ const rk=x.date+'/'+x.price+'/'+x.floor; if(vals.some(v=>v.rk===rk)) return; vals.push({date:x.date,kind:'실거래',price:x.price,note:'전용 '+x.area+'㎡ '+x.floor+'층'+(sp.area&&sp.floor?'':' · 같은 지번, 호수는 직접 확인'),auto:true,rk}); add++; });
         ym=ymNext(ym); }
       const pt={rtAt:t,rtYm:cur}; if(add){ pt.values=vals; pt.rtDone=true; pt.rtFoundAt=Date.now(); found++; } merge(S.props[p.id],pt); await db.doc('props/'+p.id).update(pt); }
     S.rtMsg=found?'실거래가 새로 확인된 물건 '+found+'건':'새로 올라온 실거래 없음'; }
