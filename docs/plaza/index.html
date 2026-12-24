@@ -771,8 +771,8 @@ function detail(p){
     if(D==='경매') h+='<section class="card"><h3>진행 방식</h3><div class="row"><button class="btn'+(p.track==='general'?' on':'')+'" data-track="general">일반입찰</button><button class="btn'+(p.track==='npl'?' on':'')+'" data-track="npl">NPL 검토</button></div><p class="sub">고른 방식에 맞는 확인 목록이 아래에 나옵니다.</p></section>';
     if(checksOf(p).length) h+=checklist(p,checksOf(p),checkTitle(p));
   }
-  if(p.stage==='visit'||((p.stage==='bid'||p.stage==='done'||p.stage==='pass')&&(p.visitDate||S.photos.length))){
-    h+='<section class="card"><h3>임장 일정과 메모</h3><div class="grid"><label class="f">임장 날짜<input id="vd" type="date" value="'+esc(p.visitDate||'')+'" data-save="visitDate"></label></div><label class="f">현장 메모 (시세, 중개사 의견, 점유 상황)<textarea id="vn" data-save="visitNote">'+esc(p.visitNote||'')+'</textarea></label></section>';
+  if(p.stage==='visit'||p.stage==='bid'||((p.stage==='done'||p.stage==='pass')&&(p.visitDate||S.photos.length))){
+    h+='<section class="card"><h3>임장 일정과 메모</h3>'+(!p.visitDate&&p.stage==='bid'?'<p class="sub">임장 날짜를 넣으면 임장 탭의 그날 기록에도 이 물건이 나옵니다.</p>':'')+'<div class="grid"><label class="f">임장 날짜<input id="vd" type="date" value="'+esc(p.visitDate||'')+'" data-save="visitDate"></label><label class="f">다른 날에도 임장했으면 추가<input id="vd2" type="date" data-vadd="1"></label></div>'+((p.vdates||[]).length?'<p class="sub">추가 임장: '+p.vdates.map(d=>esc(d)+' <button class="btn" style="min-height:28px;padding:0 8px;font-size:12px" data-vdel="'+esc(d)+'">빼기</button>').join(' ')+'</p>':'')+'<div class="grid" hidden></div><label class="f">현장 메모 (시세, 중개사 의견, 점유 상황)<textarea id="vn" data-save="visitNote">'+esc(p.visitNote||'')+'</textarea></label></section>';
     h+=photoBox(p);
     h+=checklist(p,visitChecks(p),'임장 확인 목록'+(useOf(p)==='com'?' (상업용 항목 포함)':''));
   }
@@ -930,6 +930,7 @@ document.addEventListener('click',e=>{
   const gb=e.target.closest('[data-guide]'); if(gb){ const a=gb.dataset.guide; if(a==='skip') guideEnd(); else if(a==='open') guideGo(0); else guideGo(gstep+(a==='next'?1:-1)); return; }
   const tv=e.target.closest('[data-tovisit]'); if(tv){ const k=tv.dataset.tovisit, pp=k&&S.props[k]; if(!pp||pp.stage!=='review') return; if(db) merge(S.props[k],{stage:'visit',vlog:true}); upd(k,{stage:'visit',vlog:true}); S.ok='임장 탭으로 넘겼습니다: '+(pp.caseNo||pp.addr||''); if(S.open===k) return openProp(null); return render(true); }
   const vm=e.target.closest('[data-vmove]'); if(vm){ const a=vm.dataset.vmove.split(':'), pp=S.props[a[0]]; if(!pp) return; const ps=vDay(pp.visitDate), i=ps.findIndex(x=>x.id===a[0]), j=i+ +a[1]; if(i<0||j<0||j>=ps.length) return; const t=ps[i]; ps[i]=ps[j]; ps[j]=t; ps.forEach((x,n)=>{ if(vOrd(S.props[x.id])!==n+1||S.props[x.id].vorder==null){ if(db) merge(S.props[x.id],{vorder:n+1}); upd(x.id,{vorder:n+1}); } }); return render(true); }
+  const vdl=e.target.closest('[data-vdel]'); if(vdl&&S.open&&S.props[S.open]){ const a=(S.props[S.open].vdates||[]).filter(d=>d!==vdl.dataset.vdel); S.props[S.open].vdates=a; upd(S.open,{vdates:a}); return render(true); }
   const pdl=e.target.closest('[data-propdel]'); if(pdl){ const k=pdl.dataset.propdel, pp=k&&S.props[k]; if(!pp||!canDel(pp)) return; if(pdl.dataset.sure!=='1'){ pdl.dataset.sure='1'; pdl.textContent='한 번 더 누르면 의견·사진까지 완전히 삭제'; return; }
     if(db){ ['comments','photos'].forEach(c=>{ let u=null, done=false; try{ u=db.collection('props/'+k+'/'+c).onSnapshot(sn=>{ if(done) return; done=true; sn.docs.forEach(d=>db.doc('props/'+k+'/'+c+'/'+d.id).delete().catch(()=>{})); setTimeout(()=>{ try{ u&&u(); }catch(_){} },0); },()=>{}); }catch(_){} }); db.doc('props/'+k).delete().catch(fail); }
     delete S.props[k]; S.ok='삭제했습니다: '+(pp.caseNo||pp.addr||''); if(S.open===k) return openProp(null); return render(true); }
@@ -997,6 +998,7 @@ document.addEventListener('change',e=>{ const t=e.target,id=S.open;
     pt={tax:{split:pt}}; if(db) merge(S.props[id],pt); upd(id,pt); return render(true); }
   if(t.id==='photo-in'){ const f=[...(t.files||[])]; t.value=''; if(!f.length) return; if(!id||!S.props[id]){ S.err='물건을 연 상태에서 사진을 추가해 주세요.'; return render(true); } addPhotos(f); return; }
   if(!id||!S.props[id]) return;
+  if(t.dataset.vadd){ const v=t.value; if(!v) return; const pp=S.props[id], a=(pp.vdates||[]).filter(d=>d!==v); if(v!==pp.visitDate) a.push(v); pp.vdates=a; upd(id,{vdates:a}); S.ok=v+' 임장 기록에도 넣었습니다.'; return render(true); }
   if(t.dataset.chk){ const pc={checks:{[t.dataset.chk]:t.checked}}; if(db&&S.props[id].fv){ merge(S.props[id],pc); render(true); } return upd(id,pc); }
   if(t.dataset.fn){ const pn={fnote:{[t.dataset.fn]:t.value}}; if(db) merge(S.props[id],pn); return upd(id,pn); }
   if(t.dataset.np) return upd(id,{nplPrep:{[t.dataset.np]:t.type==='checkbox'?t.checked:t.value}});
