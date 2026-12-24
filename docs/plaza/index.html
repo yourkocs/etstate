@@ -439,9 +439,11 @@ function reqBox(){ const l=reqs(); if(!l.length) return '';
 function who(p){ const c=Object.keys(p.commented||{}).length; return p.stage==='review'?' · '+(p.createdBy?esc(nm(p.createdBy))+' 올림 · ':'')+'의견 '+c+'/'+S.members.length+'명':''; }
 const goN=p=>p.stage==='review'?Object.values(p.approvals||{}).filter(v=>v==='yes').length:0;
 const bPart=p=>{ const b=p.bid||{}; return b.result==='won'||b.result==='lost'||(b.result!=='skipped'&&(b.join==='yes'||+b.ourBid>0))?'yes':b.result==='skipped'||b.join==='no'||p.stage==='pass'?'no':''; };
-const bDue=p=>p.stage==='bid'&&!!p.saleDate&&p.saleDate<today();
+const bDue=p=>p.stage==='bid'&&!!p.saleDate&&p.saleDate<=today();
 function qwrap(p,c){ const A=isAuc(p), b=p.bid||{}, q=(k,l,c2)=>'<button class="btn'+(c2||'')+'" data-quick="'+p.id+':'+k+'">'+l+'</button>';
-  return '<div class="cwrap">'+c+'<div class="qacts"><span>'+(+b.winPrice?'낙찰가 '+won(b.winPrice)+' · ':'')+'결과를 누르면 추적으로 넘어갑니다</span><div class="row">'+q('won',A?'낙찰':'계약 체결',' pri')+q('lost',A?'패찰':'놓침')+q('skipped',A?'입찰 안 함':'포기')+(A?q('failed','유찰'):'')+'</div></div></div>'; }
+  return '<div class="cwrap">'+c+'<div class="qacts"><span>'+(+b.winPrice?'낙찰가 '+won(b.winPrice)+' · ':'')+'결과를 누르면 추적으로 넘어갑니다</span><div class="row">'+q('won',A?'낙찰':'계약 체결',' pri')+q('lost',A?'패찰':'놓침')+q('skipped',A?'입찰 안 함':'포기')+(A?q('failed','유찰'):'')+(canDel(p)?'<button class="btn danger" data-propdel="'+p.id+'" style="flex:0 0 auto">삭제</button>':'')+'</div></div></div>'; }
+function jwrap(p,c){ const A=isAuc(p), j=(p.bid||{}).join||'', d=p.saleDate?(+p.saleDate.slice(5,7))+'월 '+(+p.saleDate.slice(8,10))+'일':'';
+  return '<div class="cwrap">'+c+'<div class="qacts"><span>'+(d?'낙찰·패찰 버튼은 매각기일('+d+')부터 여기에 나옵니다':'매각기일을 넣으면 그날부터 결과 버튼이 나옵니다')+'</span><div class="row"><button class="btn'+(j==='yes'?' on':'')+'" data-qjoin="'+p.id+':yes">'+(A?'입찰 참여':'매수 진행')+'</button><button class="btn'+(j==='no'?' on':'')+'" data-qjoin="'+p.id+':no">'+(A?'참여 안 함':'진행 안 함')+'</button><button class="btn" data-quick="'+p.id+':skipped">'+(A?'입찰 안 함':'포기')+' · 추적으로</button>'+(canDel(p)?'<button class="btn danger" data-propdel="'+p.id+'" style="flex:0 0 auto">삭제</button>':'')+'</div></div></div>'; }
 function cwrap(p,c){ const go=p.stage==='review', dl=canDel(p); return go||dl?'<div class="cwrap">'+c+'<div class="cacts">'+(go?'<button class="btn cdel" data-tovisit="'+p.id+'">임장으로</button>':'')+(dl?'<button class="btn danger cdel" data-propdel="'+p.id+'">삭제</button>':'')+'</div></div>':c; }
 function card(p){ return cwrap(p,card0(p)); }
 function card0(p,tab){ tab=tab||p.stage; const pd=pending(p), fl=(p.flags||[]).length, b=p.bid||{}, end=p.stage==='done'||p.stage==='pass', lv=lastVal(p);
@@ -461,8 +463,8 @@ function listView(tab,by){
   const pastD=p=>!!p.saleDate&&p.saleDate<today();
   if(tab==='review'&&cur.some(pastD)){ const du=cur.filter(pastD), nx=cur.filter(p=>!pastD(p));
     return h+(nx.length?'<div class="cards">'+nx.map(card).join('')+'</div>':'')+'<div class="gh">매각기일 지남 '+du.length+'<span>더 볼 물건이 아니면 패스해 추적으로 넘겨 주세요</span></div><div class="cards">'+du.map(p=>'<div class="cwrap">'+card0(p)+'<div class="qacts"><span>기일이 바뀌었으면 물건을 열어 매각기일을 고쳐 주세요</span><div class="row"><button class="btn" data-vq="'+p.id+':skip">패스 · 추적으로</button>'+(canDel(p)?'<button class="btn danger" data-propdel="'+p.id+'">삭제</button>':'')+'</div></div></div>').join('')+'</div>'+trashBox(); }
-  if(tab==='bid'&&cur.length){ const G=[['due','매각기일 지남 · 결과 정리','결과를 누르면 바로 추적 탭으로 넘어갑니다'],['yes','입찰 진행','입찰하기로 한 물건'],['','참여 미정','물건을 열어 입찰 참여 여부를 정해 주세요'],['no','입찰 안 함','결과만 지켜보는 물건']];
-    return h+G.map(g=>{ const l=cur.filter(p=>g[0]==='due'?bDue(p):!bDue(p)&&bPart(p)===g[0]); return l.length?'<div class="gh">'+g[1]+' '+l.length+'<span>'+g[2]+'</span></div><div class="cards">'+l.map(p=>g[0]==='due'?qwrap(p,card0(p)):card(p)).join('')+'</div>':''; }).join(''); }
+  if(tab==='bid'&&cur.length){ const G=[['due','매각기일 당일·지남 · 결과 정리','결과를 누르면 바로 추적 탭으로 넘어갑니다'],['yes','입찰 진행','입찰하기로 한 물건'],['','참여 미정','물건을 열어 입찰 참여 여부를 정해 주세요'],['no','입찰 안 함','결과만 지켜보는 물건']];
+    return h+G.map(g=>{ const l=cur.filter(p=>g[0]==='due'?bDue(p):!bDue(p)&&bPart(p)===g[0]); return l.length?'<div class="gh">'+g[1]+' '+l.length+'<span>'+g[2]+'</span></div><div class="cards">'+l.map(p=>g[0]==='due'?qwrap(p,card0(p)):jwrap(p,card0(p))).join('')+'</div>':''; }).join(''); }
   h+=cur.length?'<div class="cards">'+cur.map(card).join('')+'</div>':'<div class="empty">'+useEmpty(all,{review:'광장에 올라온 물건이 없습니다. 추천 목록에서 고르거나 직접 올려 주세요.',visit:'임장 승인이 난 물건이 여기에 모입니다.',bid:'임장을 마친 물건이 여기로 넘어옵니다.'}[tab])+'</div>';
   return h+(tab==='review'?trashBox():'');
 }
@@ -952,6 +954,7 @@ document.addEventListener('click',e=>{
   const vq=e.target.closest('[data-vq]'); if(vq){ const a=vq.dataset.vq.split(':'), k=a[0], pp=S.props[k]; if(!pp||!['review','visit'].includes(pp.stage)) return; const nmx=pp.caseNo||pp.addr||'';
     const pt=a[1]==='bid'?{stage:'bid',vlog:true}:Object.assign({stage:'pass',outcome:'reviewed',bid:{result:'skipped',join:'no'}},pp.stage==='visit'?{vlog:true}:{}); if(db) merge(S.props[k],pt); upd(k,pt);
     S.ok=nmx+(a[1]==='bid'?': 입찰·계약 탭으로 넘겼습니다. 거기서 결과를 정리해 주세요.':': 입찰 안 함으로 정리해 추적 탭으로 넘겼습니다.'+(pp.stage==='visit'?' 임장 기록은 그대로 남습니다.':'')); return render(true); }
+  const qj=e.target.closest('[data-qjoin]'); if(qj){ const a=qj.dataset.qjoin.split(':'), pp=S.props[a[0]]; if(!pp) return; const v=(pp.bid||{}).join===a[1]?'':a[1], pt={bid:{join:v}}; if(db) merge(S.props[a[0]],pt); upd(a[0],pt); return render(true); }
   const qk=e.target.closest('[data-quick]'); if(qk){ const a=qk.dataset.quick.split(':'), k=a[0], r=a[1], pp=S.props[k]; if(!pp||pp.stage!=='bid') return; const A=isAuc(pp);
     if(r==='failed'){ const pt={bid:{result:'failed'}}; if(db) merge(S.props[k],pt); upd(k,pt); S.ok='유찰로 표시했습니다. 아래 입찰 결과 칸에서 다음 회차 최저가와 매각기일을 넣어 주세요.'; return openProp(k); }
     const pt={stage:'done',outcome:r==='won'?'acquired':'reviewed',bid:{result:r,join:r==='skipped'?'no':'yes'}}; if(db) merge(S.props[k],pt); upd(k,pt);
