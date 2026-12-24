@@ -587,12 +587,13 @@ function naverRoute(st){ const e=encodeURIComponent, last=st[st.length-1], via=s
   const pt=s=>merc(s).join(',')+','+e(vName(s))+',,'; if(st.length<2) return 'https://map.naver.com/p/search/'+e(last.lot||last.addr||vName(last));
   return 'https://map.naver.com/p/directions/'+pt(st[0])+'/'+pt(last)+'/'+(st.slice(1,-1).map(pt).join(':')||'-')+'/car'; }
 function kakaoRoute(st){ const e=encodeURIComponent, pt=s=>e(vName(s))+','+s.lat+','+s.lng; return st.length<2?'https://map.kakao.com/link/to/'+pt(st[0]):'https://map.kakao.com/link/by/car/'+st.map(pt).join('/'); }
+const aiExpT=p=>{ const f=p.fv||{}, n=isAuc(p)?npl(p):null; return +p.aiExp?won(p.aiExp):f.exp?esc(f.exp):+p.exp?won(p.exp):n&&n.win?won(n.win):'-'; };
 function n3of(p,tab){ const f=p.fv||{}, b=p.bid||{}, A=isAuc(p), n=A?npl(p):null, lv=lastVal(p);
   const expN=+p.exp||+b.expPrice||(n?n.win:0), gainN=+p.gain||(+p.kb&&expN?p.kb-expN:0);
   const exp=f.exp?esc(f.exp):expN?won(expN):'-', gain=f.gain?esc(f.gain):gainN?(gainN<0?'-':'')+won(Math.abs(gainN)):(+p.kb?'-':'미확인'), min=f.min?esc(f.min):won(p.minPrice);
   if(tab==='follow') return [[+b.ourBid?'우리 입찰가':'우리 판단가',+b.ourBid?won(b.ourBid):exp],['낙찰가'+(+b.bidders?' ('+(+b.bidders)+'명)':''),won(b.winPrice)],['최근 거래',lv?won(lv.price):'기록 없음',1]];
   const wp=+b.winPrice?['낙찰가'+(+b.bidders?' ('+(+b.bidders)+'명)':''),won(b.winPrice)]:null;
-  if(tab==='bid') return [[A?'최저가':'호가',min],[A?'예상 낙찰가':'예상 매수가',+b.expPrice?won(b.expPrice):exp],[A?'우리 입찰가':'우리 제안가',won(b.ourBid)],wp||['예상 이득',gain,1]];
+  if(tab==='bid') return [[A?'최저가':'호가',min],[A?'AI 예상낙찰가':'AI 예상가',aiExpT(p),1],[A?'내 예상낙찰가':'내 예상 매수가',won(b.expPrice)],[A?'우리 입찰가':'우리 제안가',won(b.ourBid)]];
   if(wp) return [[A?'최저가':'호가',min],[A?'예상 낙찰':'시세',A?exp:won(p.appraisal)],[wp[0],wp[1],1]];
   return [[A?'최저가':'호가',min],[A?'예상 낙찰':'시세',A?exp:won(p.appraisal)],['예상 이득',gain,1]]; }
 /* 카드에 보이는 핵심 정보: 물건 문서의 keys(직접 적은 것)가 있으면 그것, 없으면 메모·확인 사항에서 찾아냄 */
@@ -793,8 +794,9 @@ function detail(p){
     h+=checklist(p,visitChecks(p),'임장 확인 목록'+(useOf(p)==='com'?' (상업용 항목 포함)':''));
   }
   if(p.stage==='bid'||p.stage==='done'){
+    h+='<section class="card"><div class="row between"><h3>'+(A?'AI 예상낙찰가':'AI 예상가')+'</h3><b style="font-size:18px">'+aiExpT(p)+'</b></div>'+(p.aiNote?'<p style="white-space:pre-line">'+esc(p.aiNote)+'</p>':'<p class="sub">'+(aiExpT(p)==='-'?'아직 계산하지 않았습니다.':'임장 준비 때 주변 낙찰가율로만 계산한 값입니다.')+' 주변 낙찰가율, 실거래가, 재개발·재건축과 주변 호재를 반영한 값과 근거는 Claude가 조사해 채웁니다.</p>')+(p.aiAt?'<p class="sub">계산일 '+esc(p.aiAt)+' · 참고용 추정이며 입찰가는 직접 판단해 주세요.</p>':'')+'</section>';
     h+='<section class="card"><h3>'+(A?'입찰 결정':'매수 결정')+'</h3><div class="row"><button class="btn'+(bid.join==='yes'?' on':'')+'" data-join="yes">'+(A?'입찰 참여':'매수 진행')+'</button><button class="btn'+(bid.join==='no'?' on':'')+'" data-join="no">'+(A?'참여 안 함':'진행 안 함')+'</button></div><div class="grid">'+
-      '<label class="f">'+(A?'예상 낙찰가':'예상 매수가')+' (만원)<input id="be" type="number" value="'+esc(bid.expPrice||'')+'" data-bid="expPrice"></label>'+
+      '<label class="f">'+(A?'내 예상낙찰가':'내 예상 매수가')+' (만원) · 직접 입력<input id="be" type="number" value="'+esc(bid.expPrice||'')+'" data-bid="expPrice"></label>'+
       '<label class="f">'+(A?'우리 입찰가':'우리 제안가')+' (만원)<input id="bo" type="number" value="'+esc(bid.ourBid||'')+'" data-bid="ourBid"></label>'+
       '<label class="f">'+(A?'입찰할 사람':'계약할 사람')+'<select id="bb" data-bid="bidder"><option value="">정하지 않음</option>'+S.members.map(m=>'<option value="'+m+'"'+(bid.bidder===m?' selected':'')+'>'+esc(nm(m))+'</option>').join('')+'</select></label></div>'+
       (n&&D==='경매'?'<p class="sub">입찰가 상한 참고: 배당기일 채권 '+won(n.div)+' · 경락잔금대출은 전 회차 최저가 기준으로 나옵니다.</p>':'')+'</section>';
