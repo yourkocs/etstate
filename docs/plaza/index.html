@@ -12,7 +12,7 @@ input.fvgoal{display:block;width:100%;min-height:34px;padding:4px 10px;font-size
 .uc{gap:8px!important;padding:12px 14px!important;text-align:left}
 .uc .u1{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px;overflow:hidden}.uc .u1 .row{flex-wrap:nowrap;overflow:hidden;min-width:0}
 .uc .ttl{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.uc .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.n3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0}.n3 div{background:var(--sunk);border-radius:8px;padding:6px 8px;min-width:0}.n3 dt{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.n3 dd{margin:0;font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.n3 .hl{background:var(--accent-soft)}.n3 .hl dd{color:var(--accent)}
+.n3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0}.n3.n4{grid-template-columns:repeat(2,1fr)}@media(min-width:1100px){.n3.n4{grid-template-columns:repeat(4,1fr)}}.n3 div{background:var(--sunk);border-radius:8px;padding:6px 8px;min-width:0}.n3 dt{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.n3 dd{margin:0;font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.n3 .hl{background:var(--accent-soft)}.n3 .hl dd{color:var(--accent)}
 .uc .u4{display:flex;gap:6px;align-items:center;min-height:22px;overflow:hidden;white-space:nowrap;font-size:12.5px;color:var(--mute)}
 .study{border-top:1px dashed var(--line);padding-top:4px}.study summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent);min-height:34px;display:flex;align-items:center}.study dl{margin:4px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13.5px}.study dt{color:var(--mute);white-space:nowrap}.study dd{margin:0;overflow-wrap:anywhere}
 .vrow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:stretch}.vrow .fvrow{min-width:0;align-items:flex-start!important}.vrow .fvrow .g{gap:6px}
@@ -592,7 +592,7 @@ function n3of(p,tab){ const f=p.fv||{}, b=p.bid||{}, A=isAuc(p), n=A?npl(p):null
   const exp=f.exp?esc(f.exp):expN?won(expN):'-', gain=f.gain?esc(f.gain):gainN?(gainN<0?'-':'')+won(Math.abs(gainN)):(+p.kb?'-':'미확인'), min=f.min?esc(f.min):won(p.minPrice);
   if(tab==='follow') return [[+b.ourBid?'우리 입찰가':'우리 판단가',+b.ourBid?won(b.ourBid):exp],['낙찰가'+(+b.bidders?' ('+(+b.bidders)+'명)':''),won(b.winPrice)],['최근 거래',lv?won(lv.price):'기록 없음',1]];
   const wp=+b.winPrice?['낙찰가'+(+b.bidders?' ('+(+b.bidders)+'명)':''),won(b.winPrice)]:null;
-  if(tab==='bid') return [[A?'최저가':'호가',min],[A?'우리 입찰가':'우리 제안가',won(b.ourBid)],wp||['예상 이득',gain,1]];
+  if(tab==='bid') return [[A?'최저가':'호가',min],[A?'예상 낙찰가':'예상 매수가',+b.expPrice?won(b.expPrice):exp],[A?'우리 입찰가':'우리 제안가',won(b.ourBid)],wp||['예상 이득',gain,1]];
   if(wp) return [[A?'최저가':'호가',min],[A?'예상 낙찰':'시세',A?exp:won(p.appraisal)],[wp[0],wp[1],1]];
   return [[A?'최저가':'호가',min],[A?'예상 낙찰':'시세',A?exp:won(p.appraisal)],['예상 이득',gain,1]]; }
 /* 카드에 보이는 핵심 정보: 물건 문서의 keys(직접 적은 것)가 있으면 그것, 없으면 메모·확인 사항에서 찾아냄 */
@@ -606,7 +606,7 @@ function keyInfo(p){ if(Array.isArray(p.keys)&&p.keys.length) return p.keys.map(
   return o; }
 const keyH=p=>{ const k=keyInfo(p), fl=(p.flags||[]).length; return '<div class="kys">'+k.map(x=>'<span class="pill '+x[0]+'">'+esc(x[1])+'</span>').join('')+(fl?'<span class="pill warn">확인할 점 '+fl+'</span>':'')+(!k.length&&!fl?'<span class="sub" style="font-size:12px">권리·점유 정보 없음</span>':'')+'</div>'; };
 const locH=p=>{ const f=p.fv||{}, a=[f.station,f.elem&&('초등 '+f.elem)].filter(Boolean).concat(p.fv?[]:(p.tags||[])), b=[p.area?('전용 '+p.area+'㎡'):'',p.floor?(p.floor+'층'):'',f.spec||''].filter(Boolean); const t=b.concat(a).join(' · ')||(p.flags||[])[0]||p.note||''; return '<div class="k1">'+esc(t)+'</div>'; };
-const n3h=a=>'<dl class="n3">'+a.map(x=>'<div'+(x[2]?' class="hl"':'')+'><dt>'+x[0]+'</dt><dd>'+x[1]+'</dd></div>').join('')+'</dl>';
+const n3h=a=>'<dl class="n3'+(a.length>3?' n4':'')+'">'+a.map(x=>'<div'+(x[2]?' class="hl"':'')+'><dt>'+x[0]+'</dt><dd>'+x[1]+'</dd></div>').join('')+'</dl>';
 function studyDl(x,open){ const s=x.study||[]; return s.length?'<details class="study"'+(open?' open':'')+'><summary>조사 내용 '+s.length+'항목</summary><dl>'+s.map(a=>'<dt>'+esc(a[0])+'</dt><dd>'+esc(a[1])+'</dd>').join('')+'</dl></details>':''; }
 const RS={won:['good','낙찰'],lost:['warn','패찰'],failed:['','유찰'],skipped:['','불참']};
 const fvItems=p=>((p.fv&&p.fv.points)||[]).map((t,i)=>['x'+(i+1),t,0]).concat(((p.fv&&p.fv.checks)||[]).map(c=>[c[0],c[2],0]));
