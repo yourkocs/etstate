@@ -63,6 +63,7 @@ h3{font-size:14px;margin:0;color:var(--mute);font-weight:600;letter-spacing:.02e
 p{margin:0}
 .sub{color:var(--mute);font-size:13px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.aibox{border-color:var(--accent,#2f6f4f);gap:6px}
 button.card{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 button.card:hover{border-color:var(--accent)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -633,7 +634,7 @@ function fvCheck(p){ const f=p.fv, pr=fvProg(p); let g='', h='<div class="fvph">
   return h; }
 function fieldDetail(p){ const l=vDay(p.visitDate), f=p.fv, no=l.findIndex(x=>x.id===p.id)+1, goal=((S.trips||{})[p.visitDate||'none']||{}).goal;
   return '<div class="fvnav"><button class="btn back" data-act="back">목록</button><div class="fvchips">'+l.map(x=>{ const pr=vProg(x); return '<button data-open="'+x.id+'" class="'+(x.id===p.id?'cur':'')+(pr[1]&&pr[0]===pr[1]?' all':'')+'"'+(x.id===p.id?' aria-current="true"':'')+'><i>'+(l.indexOf(x)+1)+'</i>'+esc((x.fv&&(x.fv.short||x.fv.title))||String(x.addr||x.caseNo||'').slice(0,10))+'</button>'; }).join('')+'</div></div>'+(goal?'<p class="fvgl"><b>'+fvDay(p.visitDate)+'</b> '+esc(goal)+'</p>':'')+
-   '<div class="fvcols"><div class="fvcol" data-keep="i"><div class="fvhead"><span class="fvno">'+(no||esc(f.order))+'</span><div><h2>'+esc(f.title||p.caseNo)+'</h2></div></div>'+fvInfo(p)+'</div><div class="fvcol" data-keep="c">'+fvCheck(p)+'</div></div>'+photoView(); }
+   '<div class="fvcols"><div class="fvcol" data-keep="i"><div class="fvhead"><span class="fvno">'+(no||esc(f.order))+'</span><div><h2>'+esc(f.title||p.caseNo)+'</h2></div></div>'+aiBox(p)+fvInfo(p)+'</div><div class="fvcol" data-keep="c">'+fvCheck(p)+'</div></div>'+photoView(); }
 const WD=['일','월','화','수','목','금','토'];
 function fvDay(d){ if(!d) return '날짜 미정'; const t=new Date(d+'T00:00:00+09:00'); if(isNaN(t)) return esc(d); const n=Math.round((Date.parse(d)-Date.parse(today()))/864e5);
   return (+d.slice(5,7))+'월 '+(+d.slice(8,10))+'일 ('+WD[new Date(Date.parse(d)).getUTCDay()]+')'+(n===0?' · 오늘':n===1?' · 내일':n>1?' · '+n+'일 뒤':' · 다녀옴'); }
@@ -753,12 +754,19 @@ function expBox(p){ const l=(S.exps||[]).slice().sort((a,b)=>(a.date||'')<(b.dat
 /* 행크옥션 물건 번호가 없는 물건은 사건번호로 검색 화면을 엽니다 */
 function hankFind(p){ const m=/(\d{4})\s*타경\s*(\d+)/.exec(p.caseNo||''); return m?'https://www.hauction.co.kr/search/auction?unique_year='+m[1]+'&unique_number='+m[2]+'&status='+encodeURIComponent('전체보기'):''; }
 const canDel=p=>!!S.me&&(p.createdBy===S.me||!!S.admin);
+/* AI 예상낙찰가와 주변 낙찰가 조사: 물건 화면 맨 위 */
+function aiBox(p){ const A=isAuc(p), t=aiExpT(p), near=(p.study||[]).filter(a=>/낙찰|매각 ?사례/.test(a[0]||''));
+  return '<section class="card aibox"><div class="row between"><h3>'+(A?'AI 예상낙찰가':'AI 예상가')+'</h3><b style="font-size:20px">'+t+'</b></div>'+
+   (p.aiNote?'<p style="white-space:pre-line">'+esc(p.aiNote)+'</p>':'<p class="sub">'+(t==='-'?'아직 계산하지 않았습니다.':'주변 낙찰가율과 유찰 이력으로만 잡은 값입니다.')+' 주변 낙찰 사례와 실거래가, 호재를 반영한 근거는 Claude가 조사해 채웁니다.</p>')+
+   (near.length?'<h4 style="margin:8px 0 2px">주변 낙찰가 조사</h4><dl class="kv">'+near.map(a=>'<div><dt>'+esc(a[0])+'</dt><dd>'+esc(a[1])+'</dd></div>').join('')+'</dl>':'')+
+   (p.aiAt?'<p class="sub">계산일 '+esc(p.aiAt)+' · 참고용 추정이며 입찰가는 직접 판단해 주세요.</p>':'')+'</section>'; }
 function detail(p){
   const n=npl(p),pd=pending(p),bid=p.bid||{},ap=p.approvals||{};
   const A=isAuc(p),D=dealOf(p);
   const stageName={review:'광장',visit:'임장',bid:A?'입찰 검토':'계약 검토',done:p.outcome==='acquired'?'취득':'검토만 함',pass:'패스 (검토만 함)'}[p.stage];
   let h='<div class="row between"><button class="btn back" data-act="back">목록으로</button><button class="btn" data-foldall="1">모두 접기</button></div>';
   h+='<div class="row between"><h2>'+esc(p.caseNo)+' <span class="sub">'+esc(p.court||'')+'</span></h2><span class="row"><span class="pill">'+D+'</span><span class="pill acc">'+stageName+'</span></span></div>';
+  h+=aiBox(p);
   if(['review','visit','bid'].includes(p.stage)) h+=pd.length?'<div class="alert" role="alert">확인이 필요한 항목 '+pd.length+'건<ul>'+pd.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'<div class="alert ok">이 단계에서 확인할 항목을 모두 마쳤습니다.</div>';
   h+=ubar(p)+urgBox(p);
   if(S.editing) h+=propForm(p);
@@ -794,7 +802,6 @@ function detail(p){
     h+=checklist(p,visitChecks(p),'임장 확인 목록'+(useOf(p)==='com'?' (상업용 항목 포함)':''));
   }
   if(p.stage==='bid'||p.stage==='done'){
-    h+='<section class="card"><div class="row between"><h3>'+(A?'AI 예상낙찰가':'AI 예상가')+'</h3><b style="font-size:18px">'+aiExpT(p)+'</b></div>'+(p.aiNote?'<p style="white-space:pre-line">'+esc(p.aiNote)+'</p>':'<p class="sub">'+(aiExpT(p)==='-'?'아직 계산하지 않았습니다.':'임장 준비 때 주변 낙찰가율로만 계산한 값입니다.')+' 주변 낙찰가율, 실거래가, 재개발·재건축과 주변 호재를 반영한 값과 근거는 Claude가 조사해 채웁니다.</p>')+(p.aiAt?'<p class="sub">계산일 '+esc(p.aiAt)+' · 참고용 추정이며 입찰가는 직접 판단해 주세요.</p>':'')+'</section>';
     h+='<section class="card"><h3>'+(A?'입찰 결정':'매수 결정')+'</h3><div class="row"><button class="btn'+(bid.join==='yes'?' on':'')+'" data-join="yes">'+(A?'입찰 참여':'매수 진행')+'</button><button class="btn'+(bid.join==='no'?' on':'')+'" data-join="no">'+(A?'참여 안 함':'진행 안 함')+'</button></div><div class="grid">'+
       '<label class="f">'+(A?'내 예상낙찰가':'내 예상 매수가')+' (만원) · 직접 입력<input id="be" type="number" value="'+esc(bid.expPrice||'')+'" data-bid="expPrice"></label>'+
       '<label class="f">'+(A?'우리 입찰가':'우리 제안가')+' (만원)<input id="bo" type="number" value="'+esc(bid.ourBid||'')+'" data-bid="ourBid"></label>'+
