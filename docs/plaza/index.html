@@ -64,6 +64,7 @@ p{margin:0}
 .sub{color:var(--mute);font-size:13px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .gaps{display:flex;flex-wrap:wrap;gap:4px 6px;font-size:12px}.gp{display:inline-flex;align-items:baseline;gap:4px;background:var(--sunk);border-radius:8px;padding:3px 8px;white-space:nowrap}.gp small{color:var(--mute);font-size:11.5px}.gp b{font-variant-numeric:tabular-nums}.gp.hl{background:var(--accent-soft)}.gp.hl b{color:var(--accent)}.gaps.big{font-size:14px}.gaps.big .gp{padding:6px 10px}
+details.trash.reqbox{margin:0 0 12px;background:var(--surface)!important;border:1px solid var(--line)!important}.rqf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.rqf select,.rqf input{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;background:var(--surface);color:inherit}.rqf select{flex:1 1 150px;min-width:0}.rqf #rq-year{width:84px}.rqf #rq-no{flex:1 1 90px;min-width:0;width:90px}
 .aibox{border-color:var(--accent,#2f6f4f);gap:6px}
 button.card{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 button.card:hover{border-color:var(--accent)}
@@ -917,12 +918,22 @@ function lrow(r,b){ const n=npl(r), pct=r.appraisal&&r.minPrice?Math.round(r.min
   return '<div class="lwrap'+(op?' open':'')+'"><button class="lrow" data-lopen="'+r.id+'" aria-expanded="'+op+'"><div class="l1">'+(isNew(r,b)?'<span class="nb">신규</span>':isChg(r,b)?'<span class="nb chg">변동</span>':'')+'<span class="ad">'+esc(shortAddr(r))+'</span><span class="tp">'+esc(subOf(r))+'</span>'+dday(r)+'</div>'+
    '<div class="l2"><span>최저 <b>'+won(r.minPrice)+'</b>'+(pct?' ('+pct+'%)':'')+'</span><span>청구 '+won(r.claim)+'</span>'+(r.fails?'<span>유찰 '+r.fails+'회</span>':'<span>신건</span>')+(n&&n.label?'<span class="pill '+n.cls+'">NPL 여지 '+esc(n.label)+'</span>':'')+'</div></button>'+
    (op?'<div class="lbody">'+recCard(r)+'</div>':'')+'</div>'; }
+/* 사건번호로 수집 요청 (reqs/<id>): Claude가 공개 자료나 행크옥션에서 읽어 새 물건에 올립니다 */
+const COURTS='서울중앙지방법원,서울동부지방법원,서울서부지방법원,서울남부지방법원,서울북부지방법원,의정부지방법원,고양지원,남양주지원,인천지방법원,부천지원,수원지방법원,성남지원,여주지원,평택지원,안산지원,안양지원,춘천지방법원,강릉지원,원주지원,속초지원,영월지원,청주지방법원,충주지원,제천지원,영동지원,대전지방법원,홍성지원,논산지원,천안지원,공주지원,서산지원,대구지방법원,안동지원,경주지원,김천지원,상주지원,의성지원,영덕지원,포항지원,대구서부지원,부산지방법원,부산동부지원,부산서부지원,울산지방법원,창원지방법원,마산지원,진주지원,통영지원,밀양지원,거창지원,광주지방법원,목포지원,장흥지원,순천지원,해남지원,전주지방법원,군산지원,정읍지원,남원지원,제주지방법원'.split(',');
+const RQS={wait:['','수집 대기'],work:['acc','수집 중'],done:['good','수집 완료'],fail:['crit','수집 실패']};
+function reqBox(){ const q=S.rq||{}, y=new Date().getFullYear(), l=(S.reqs||[]).filter(r=>r.status!=='done'||Date.now()-(r.doneAt||r.at||0)<3*864e5).sort((a,b)=>(b.at||0)-(a.at||0));
+  let h='<details class="trash reqbox"'+(S.rqOpen||l.length?' open':'')+'><summary>사건번호로 물건 넣기'+(l.filter(r=>r.status==='wait'||r.status==='work').length?' · 대기 '+l.filter(r=>r.status==='wait'||r.status==='work').length+'건':'')+'</summary>'+
+   '<form data-form="req" class="rqf"><select id="rq-court" data-rq="court" aria-label="법원"><option value="">법원 선택</option>'+COURTS.map(c=>'<option'+(q.court===c?' selected':'')+'>'+c+'</option>').join('')+'</select>'+
+   '<input id="rq-year" data-rq="year" type="number" inputmode="numeric" min="2015" max="'+(y+1)+'" value="'+esc(q.year||y)+'" aria-label="연도"><span>타경</span><input id="rq-no" data-rq="no" type="number" inputmode="numeric" placeholder="번호" value="'+esc(q.no||'')+'" aria-label="사건 번호"><button class="btn pri" type="submit">수집 요청</button></form>'+
+   '<p class="sub">요청하면 Claude가 법원 공개 자료로 먼저 올리고, 행크옥션 내용은 로그인돼 있을 때 보충합니다. 물건이 여러 개인 사건은 모두 올립니다.</p>';
+  if(l.length) h+=l.map(r=>'<div class="trow"><div><b>'+esc(r.caseNo||'')+'</b><span class="sub">'+esc(r.court||'')+(r.by?' · '+esc(nm(r.by)):'')+(r.msg?' · '+esc(r.msg):'')+'</span></div><span class="row"><span class="pill '+(RQS[r.status]||RQS.wait)[0]+'">'+(RQS[r.status]||RQS.wait)[1]+'</span><button class="btn" data-reqdel="'+esc(r.id)+'">지우기</button></span></div>').join('');
+  return h+'</details>'; }
 function recView(){ const hp=hasPrefs(), narrow=hp&&!S.recAll; if(!narrow){ const rb=recBase(); if(rb.length&&!rb.some(useOK)) S.use='all'; } const all=narrow?recBase():recBase().filter(useOK), sum=prefSummary(), b=batchDay();
   const sel=recBase().filter(r=>r.sel&&!isPast(r)), scope=(narrow?all.filter(r=>isMine(r)||r.pick):all).filter(r=>!(r.sel&&!isPast(r)));
   const groups={new:scope.filter(r=>isNew(r,b)),chg:scope.filter(r=>isChg(r,b)),all:scope};
   const seg=S.recSeg||(groups.new.length?'new':groups.chg.length?'chg':'all'); if(S.recs.length&&!S.recSeg) S.recSeg=seg;
   const l=groups[seg]||scope, md=b?(+b.slice(5,7))+'월 '+(+b.slice(8,10))+'일':'';
-  let h='<div class="mybox"><div class="row between"><h2>'+esc(S.live?nm(S.me)+'님의 물건':'추천 물건')+'</h2><button class="btn" data-tab="prefs">'+(hp?'내 조건 바꾸기':'내 조건 설정')+'</button></div>'+
+  let h=reqBox()+'<div class="mybox"><div class="row between"><h2>'+esc(S.live?nm(S.me)+'님의 물건':'추천 물건')+'</h2><button class="btn" data-tab="prefs">'+(hp?'내 조건 바꾸기':'내 조건 설정')+'</button></div>'+
    (hp?'<p class="sub">내 조건: '+esc(sum.join(' · '))+'</p>':'<p class="sub">아직 내 조건이 없어 수집된 물건을 모두 보여 줍니다. 관심 지역과 용도를 정하면 맞는 물건만 추려집니다.</p>')+
    (b?'<p class="batch">최근 수집 '+md+' · 월·목 아침에 엄선 물건 최대 2건</p>':'')+'</div>';
   if(sel.length) h+='<div class="sec"><h2>엄선 물건</h2><span>기준을 모두 통과한 물건만, 한 번에 최대 2건</span></div><div class="cards">'+sel.map(recCard).join('')+'</div><div class="sec"><h2>그 밖의 물건</h2></div>';
@@ -978,6 +989,7 @@ document.addEventListener('click',e=>{
     S.ok=(pp.caseNo||pp.addr||'')+': '+({won:A?'낙찰':'계약 체결',lost:A?'패찰':'놓침',skipped:A?'입찰 안 함':'포기'}[r])+'로 정리해 추적 탭으로 넘겼습니다. 잘못 눌렀으면 추적 탭에서 물건을 열어 되돌릴 수 있습니다.'; return render(true); }
   const pdl=e.target.closest('[data-propdel]'); if(pdl){ const k=pdl.dataset.propdel, pp=k&&S.props[k]; if(!pp||!canDel(pp)) return; if(pdl.dataset.sure!=='1'){ pdl.dataset.sure='1'; pdl.textContent='한 번 더 누르면 삭제 (30일 안에 복원 가능)'; return; }
     delProp(k); S.ok='삭제했습니다: '+(pp.caseNo||pp.addr||'')+'. 광장 탭 맨 아래 "삭제한 물건"에서 30일 안에 복원할 수 있습니다.'; if(S.open===k) return openProp(null); return render(true); }
+  const rqd=e.target.closest('[data-reqdel]'); if(rqd){ const k=rqd.dataset.reqdel; if(db) db.doc('reqs/'+k).delete().catch(fail); S.reqs=(S.reqs||[]).filter(x=>x.id!==k); return render(true); }
   const rd=e.target.closest('[data-recdel]'); if(rd){ const k=rd.dataset.recdel; if(rd.dataset.sure!=='1'){ rd.dataset.sure='1'; rd.textContent='한 번 더 누르면 완전히 삭제'; return; } if(db){ db.doc('recs/'+k).delete().catch(fail); } S.recs=S.recs.filter(x=>x.id!==k); S.ok='추천 목록에서 삭제했습니다.'; return render(true); }
   const ub=e.target.closest('[data-use]'); const kb=e.target.closest('[data-skip]'); if(kb){ const r=S.recs.find(x=>x.id===kb.dataset.skip); if(r){ const v=!(r.skip||{})[S.me]; if(db){ db.doc('recs/'+r.id).update({skip:{[S.me]:v}}).catch(fail); } else { r.skip=Object.assign({},r.skip,{[S.me]:v}); render(true); } } return; }
   const lo=e.target.closest('[data-lopen]'); if(lo){ S.recOpen=S.recOpen===lo.dataset.lopen?null:lo.dataset.lopen; return render(true); }
@@ -1034,6 +1046,7 @@ document.addEventListener('click',e=>{
       upd(id,{stage:'review',history:hist,minPrice:num('nx-min')||p.minPrice,saleDate:val('nx-date'),fails:(+p.fails||0)+1,approvals:Object.fromEntries(Object.keys(p.approvals||{}).map(k=>[k,''])),commented:Object.fromEntries(Object.keys(p.commented||{}).map(k=>[k,false])),bid:{join:'',result:'',ourBid:0,winPrice:0}}); S.tab='review'; return openProp(null); }
   }
 });
+document.addEventListener('input',e=>{ const t=e.target; if(t.dataset&&t.dataset.rq){ S.rq=S.rq||{}; S.rq[t.dataset.rq]=t.value; S.rqOpen=true; } });
 document.addEventListener('change',e=>{ const t=e.target,id=S.open;
   if(t.dataset&&t.dataset.trip){ const k=t.dataset.trip, g={goal:t.value.trim().slice(0,120),by:S.me||'',at:Date.now()}; S.trips=Object.assign({},S.trips,{[k]:g}); if(db) db.doc('trips/'+k).set(g).catch(fail); return; }
   if(t.dataset&&t.dataset.vsel){ S.vsel=Object.assign({},S.vsel,{[t.dataset.vsel]:t.checked}); return render(true); }
@@ -1055,6 +1068,9 @@ document.addEventListener('change',e=>{ const t=e.target,id=S.open;
   if(t.dataset.bid) return upd(id,{bid:{[t.dataset.bid]:t.type==='number'?(parseFloat(t.value)||0):t.value}});
 });
 document.addEventListener('submit',e=>{ e.preventDefault(); const k=e.target.dataset.form;
+  if(k==='req'){ const c=val('rq-court'), y=+val('rq-year'), n=+val('rq-no'); S.rqOpen=true; if(!c||!y||!n){ S.err='법원, 연도, 번호를 모두 넣어 주세요.'; return render(true); }
+    const cn=y+'타경'+n; if((S.reqs||[]).some(r=>r.caseNo===cn&&r.court===c&&r.status!=='fail'&&r.status!=='done')){ S.err='이미 요청한 사건입니다.'; return render(true); }
+    const id='q'+Date.now().toString(36), d={caseNo:cn,court:c,by:S.me||'',at:Date.now(),status:'wait'}; S.reqs=(S.reqs||[]).concat([Object.assign({id},d)]); if(db) db.doc('reqs/'+id).set(d).catch(fail); S.rq={court:c,year:y,no:''}; S.ok=cn+' 수집을 요청했습니다. 수집되면 새 물건에 올라옵니다.'; return render(true); }
   if(k==='prop'){ if(!val('f-caseNo')){S.err='사건번호나 물건 이름을 입력해 주세요.';return render(true);}
     const d={deal:val('f-deal'),caseNo:val('f-caseNo'),court:val('f-court'),addr:val('f-addr'),type:val('f-type'),appraisal:num('f-appraisal'),minPrice:num('f-minPrice'),claim:num('f-claim'),maxLien:num('f-maxLien'),creditor:val('f-creditor'),fails:num('f-fails'),saleDate:val('f-saleDate'),amc:$('f-amc').checked,kb:num('f-kb'),lot:val('f-lot'),zone:val('f-zone'),flags:$('f-flags').value.split('\n').map(x=>x.trim()).filter(Boolean)};
     { const g=val('f-geo').split(/[,\s]+/).map(parseFloat); if(g.length>=2&&g[0]>30&&g[0]<40&&g[1]>120&&g[1]<135){ d.lat=g[0]; d.lng=g[1]; } }
@@ -1109,6 +1125,7 @@ async function start(){
   db.doc('data/users/'+S.me+'/prefs').get().then(s=>{ if(s.exists){S.prefs=s.data(); db.doc('members/'+S.me).update({regions:S.prefs.regions||'',types:S.prefs.types||[]}).catch(()=>{}); render();} }).catch(()=>{});
   const bad=e=>{ S.err='데이터를 불러오지 못했습니다. 화면을 다시 열어 주세요.'; S.ready=true; render(true); };
   db.collection('props').onSnapshot(s=>{ S.props={}; S.trash={}; s.docs.forEach(d=>{ const x=d.data(); if(x.trash) S.trash[d.id]=x; else S.props[d.id]=x; }); if(S.admin&&!S.purged){ S.purged=true; Object.keys(S.trash).forEach(k=>{ if(Date.now()-S.trash[k].trash>30*864e5) purgeProp(k); }); } names(Object.values(S.props).map(p=>p.createdBy)); S.ready=true; clearTimeout(timer); render(); },bad);
+  db.collection('reqs').onSnapshot(s=>{ S.reqs=s.docs.map(d=>Object.assign({id:d.id},d.data())); if(S.tab==='rec'&&!S.open&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.rqf'))) render(); },()=>{});
   db.collection('recs').onSnapshot(s=>{ const t=today(), all=s.docs.map(d=>Object.assign({id:d.id},d.data())), old=all.filter(recPast(t));
     /* 매각기일이 지난 추천은 목록에서 빼고 저장소에서도 지웁니다 */
     old.forEach(r=>{ if(!PURGED[r.id]){ PURGED[r.id]=1; db.doc('recs/'+r.id).delete().catch(()=>{}); } });
