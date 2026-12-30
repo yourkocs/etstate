@@ -338,7 +338,7 @@ function merge(a,b){for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.is
 function fail(e){S.err='저장하지 못했습니다. '+((e&&e.message)||'잠시 뒤 다시 시도해 주세요.');render(true);}
 function upd(id,patch){ if(db){db.doc('props/'+id).update(patch).catch(fail);} else {merge(S.props[id],patch);render(true);} }
 function createProp(d,stay){ const id='p'+Date.now().toString(36); d.stage='review'; d.createdBy=S.me||''; d.createdAt=Date.now();
-  if(db){db.doc('props/'+id).set(d).catch(fail);} else {S.props[id]=d;} S.adding=false; if(stay) S.ok='광장으로 옮겼습니다: '+(d.caseNo||d.addr||''); else S.tab='review'; render(true); }
+  S.props[id]=d; if(db){db.doc('props/'+id).set(d).catch(e=>{ delete S.props[id]; fail(e); });} S.adding=false; if(stay) S.ok='광장으로 옮겼습니다: '+(d.caseNo||d.addr||''); else S.tab='review'; render(true); }
 function addComment(pid,d){ if(db){db.collection('props/'+pid+'/comments').add(d).catch(fail);} else {S.comments.push(Object.assign({id:'c'+Date.now()},d));render(true);} }
 function savePrefs(d){ S.prefs=d; if(db&&S.me){db.doc('data/users/'+S.me+'/prefs').set(d).catch(fail); db.doc('members/'+S.me).update({regions:d.regions||'',types:d.types||[],prefsAt:Date.now()}).catch(()=>{});} render(true); }
 
