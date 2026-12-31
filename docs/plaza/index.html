@@ -417,7 +417,7 @@ function render(force){
   $('nav').innerHTML=TABS.map(([k,l])=>{ let c='';
     if(k==='rec'){ const bd=batchDay(); c='<span class="cnt">'+recBase().filter(r=>(!hasPrefs()||isMine(r)||r.pick||forMe(r))&&isNew(r,bd)).length+'</span>'; }
     if(k==='follow'){ const rn=rtNews().length; c='<span class="cnt'+(rn?' hot':'')+'">'+(rn||by(['done','pass']).length)+'</span>'; }
-    if(k==='review'||k==='visit'||k==='bid'){ const n=k==='visit'?list.filter(vHas).length:by([k]).length,h=hot([k]); c='<span class="cnt'+(h?' hot':'')+'">'+(h||n)+'</span>'; }
+    if(k==='review'||k==='visit'||k==='bid'){ const td=today(), n=k==='visit'?list.filter(p=>p.stage==='visit'&&(!p.visitDate||p.visitDate>=td)&&!(p.saleDate&&p.saleDate<td)).length:by([k]).length,h=k==='visit'?0:hot([k]); c='<span class="cnt'+(h?' hot':'')+'">'+(h||n)+'</span>'; }
     return '<button data-tab="'+k+'"'+(gstep>=0&&GUIDE[gstep][0]===k?' class="spot"':'')+' aria-current="'+(S.tab===k)+'">'+l+c+'</button>'; }).join('');
   $('who').innerHTML=S.live?('<i>'+esc((nm(S.me)||'나').slice(0,1))+'</i><span>'+esc(nm(S.me))+' <small>멤버 '+S.members.length+'명</small></span>'):(S.ready?'<small>미리보기 (저장 안 됨)</small>':'');
   let h=S.err?'<div class="alert">'+esc(S.err)+'</div>':''; S.err=''; if(S.ok){ h+='<div class="alert ok" role="status">'+esc(S.ok)+'</div>'; S.ok=''; }
