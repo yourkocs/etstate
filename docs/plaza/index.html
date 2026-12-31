@@ -341,7 +341,8 @@ function upd(id,patch){ if(db){db.doc('props/'+id).update(patch).catch(fail);} e
 function createProp(d,stay){ const id='p'+Date.now().toString(36); d.stage='review'; d.createdBy=S.me||''; d.createdAt=Date.now();
   S.props[id]=d; if(db){db.doc('props/'+id).set(d).catch(e=>{ delete S.props[id]; fail(e); });} S.adding=false; if(stay) S.ok='광장으로 옮겼습니다: '+(d.caseNo||d.addr||''); else S.tab='review'; render(true); }
 function addComment(pid,d){ if(db){db.collection('props/'+pid+'/comments').add(d).catch(fail);} else {S.comments.push(Object.assign({id:'c'+Date.now()},d));render(true);} }
-function savePrefs(d){ S.prefs=d; if(db&&S.me){db.doc('data/users/'+S.me+'/prefs').set(d).catch(fail); db.doc('members/'+S.me).update({regions:d.regions||'',types:d.types||[],prefsAt:Date.now()}).catch(()=>{});} render(true); }
+function syncPref(d){ if(!db||!S.me||!d) return; const o={kind:'pref',by:S.me,regions:d.regions||'',types:d.types||[],maxPrice:+d.maxPrice||0,minFails:+d.minFails||0,status:'done',doneAt:1,at:Date.now()}; db.doc('reqs/pref_'+S.me).set(o).catch(()=>{}); }
+function savePrefs(d){ S.prefs=d; syncPref(d); if(db&&S.me){db.doc('data/users/'+S.me+'/prefs').set(d).catch(fail); db.doc('members/'+S.me).update({regions:d.regions||'',types:d.types||[],prefsAt:Date.now()}).catch(()=>{});} render(true); }
 
 /* ---------- NPL 1차 검토 ---------- */
 const TYPE_RATE={'아파트':80,'오피스텔':70,'빌라':70,'다세대':70,'다가구':50,'토지':25};
@@ -921,7 +922,7 @@ function lrow(r,b){ const n=npl(r), pct=r.appraisal&&r.minPrice?Math.round(r.min
 /* 사건번호로 수집 요청 (reqs/<id>): Claude가 공개 자료나 행크옥션에서 읽어 새 물건에 올립니다 */
 const COURTS='서울중앙지방법원,서울동부지방법원,서울서부지방법원,서울남부지방법원,서울북부지방법원,의정부지방법원,고양지원,남양주지원,인천지방법원,부천지원,수원지방법원,성남지원,여주지원,평택지원,안산지원,안양지원,춘천지방법원,강릉지원,원주지원,속초지원,영월지원,청주지방법원,충주지원,제천지원,영동지원,대전지방법원,홍성지원,논산지원,천안지원,공주지원,서산지원,대구지방법원,안동지원,경주지원,김천지원,상주지원,의성지원,영덕지원,포항지원,대구서부지원,부산지방법원,부산동부지원,부산서부지원,울산지방법원,창원지방법원,마산지원,진주지원,통영지원,밀양지원,거창지원,광주지방법원,목포지원,장흥지원,순천지원,해남지원,전주지방법원,군산지원,정읍지원,남원지원,제주지방법원'.split(',');
 const RQS={wait:['','수집 대기'],work:['acc','수집 중'],done:['good','수집 완료'],fail:['crit','수집 실패']};
-function caseReqBox(){ const q=S.rq||{}, y=new Date().getFullYear(), l=(S.reqs||[]).filter(r=>r.status!=='done'||Date.now()-(r.doneAt||r.at||0)<3*864e5).sort((a,b)=>(b.at||0)-(a.at||0));
+function caseReqBox(){ const q=S.rq||{}, y=new Date().getFullYear(), l=(S.reqs||[]).filter(r=>r.kind!=='pref').filter(r=>r.status!=='done'||Date.now()-(r.doneAt||r.at||0)<3*864e5).sort((a,b)=>(b.at||0)-(a.at||0));
   let h='<details class="trash reqbox"'+(S.rqOpen||l.length?' open':'')+'><summary>사건번호로 물건 넣기'+(l.filter(r=>r.status==='wait'||r.status==='work').length?' · 대기 '+l.filter(r=>r.status==='wait'||r.status==='work').length+'건':'')+'</summary>'+
    '<form data-form="req" class="rqf"><select id="rq-court" data-rq="court" aria-label="법원"><option value="">법원 선택</option>'+COURTS.map(c=>'<option'+(q.court===c?' selected':'')+'>'+c+'</option>').join('')+'</select>'+
    '<input id="rq-year" data-rq="year" type="number" inputmode="numeric" min="2015" max="'+(y+1)+'" value="'+esc(q.year||y)+'" aria-label="연도"><span>타경</span><input id="rq-no" data-rq="no" type="number" inputmode="numeric" placeholder="번호" value="'+esc(q.no||'')+'" aria-label="사건 번호"><button class="btn pri" type="submit">수집 요청</button></form>'+
@@ -945,7 +946,7 @@ function recView(){ const hp=hasPrefs(), narrow=hp&&!S.recAll; if(!narrow){ cons
 function regionChips(){ const c={}; S.recs.forEach(r=>{ const w=(r.addr||'').split(/\s+/); const k=w[0]==='서울'&&w[1]?(w[1].length>2?w[1].replace(/구$/,''):w[1]):w[0]; if(k) c[k]=(c[k]||0)+1; });
   return Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,18); }
 function prefsView(){ const f=S.prefs||{}, g=regsOf(f);
-  return '<h2>'+esc(S.live?nm(S.me)+'님의 조건':'내 조건')+'</h2><p class="sub">조건은 계정마다 따로 저장되고, 맞는 물건이 내 추천 목록 맨 위에 나옵니다. 관심 지역과 용도는 매일 아침 수집 범위를 정하는 데에도 쓰입니다.</p><form class="card" data-form="prefs">'+
+  return '<h2>'+esc(S.live?nm(S.me)+'님의 조건':'내 조건')+'</h2><p class="sub">조건은 계정마다 따로 저장되고, 맞는 물건이 내 추천 목록 맨 위에 나옵니다. 관심 지역과 용도는 월·목 아침 자동 수집 범위로도 쓰여서, 계정마다 조건에 맞는 물건을 따로 찾아 올립니다.</p><form class="card" data-form="prefs">'+
    (S.live?'<label class="f">내 이름 (다른 멤버에게 보이는 이름)<input id="p-name" type="text" maxlength="12" value="'+esc(S.mnames[S.me]||S.names[S.me]||'')+'"></label>':'')+'<label class="f">관심 지역 (쉼표로 구분, 시·구·동 이름)<input id="p-regions" type="text" value="'+esc(f.regions||'')+'" placeholder="마포, 종로, 부천"></label>'+
    '<div class="chips" aria-label="수집된 지역에서 고르기">'+regionChips().map(k=>'<button type="button" data-reg="'+esc(k)+'" aria-pressed="'+g.includes(k)+'">'+esc(k)+'</button>').join('')+'</div>'+
    '<h3>용도 (주거용·상업용만 수집합니다)</h3><div class="chips">'+REC_TYPES.map(t=>'<label><input type="checkbox" data-ptype="'+t+'"'+((f.types||[]).includes(t)?' checked':'')+'>'+t+'</label>').join('')+'</div>'+
@@ -1122,7 +1123,7 @@ async function start(){
   try{ S.me=await whoAmI(acc); }catch(e){ clearTimeout(timer); return loginView('멤버 정보를 읽지 못했습니다. '+((e&&e.message)||'')); }
   if(!S.me){ clearTimeout(timer); return; }
   S.live=true; names([S.me]);
-  db.doc('data/users/'+S.me+'/prefs').get().then(s=>{ if(s.exists){S.prefs=s.data(); db.doc('members/'+S.me).update({regions:S.prefs.regions||'',types:S.prefs.types||[]}).catch(()=>{}); render();} }).catch(()=>{});
+  db.doc('data/users/'+S.me+'/prefs').get().then(s=>{ if(s.exists){S.prefs=s.data(); syncPref(S.prefs); db.doc('members/'+S.me).update({regions:S.prefs.regions||'',types:S.prefs.types||[]}).catch(()=>{}); render();} }).catch(()=>{});
   const bad=e=>{ S.err='데이터를 불러오지 못했습니다. 화면을 다시 열어 주세요.'; S.ready=true; render(true); };
   db.collection('props').onSnapshot(s=>{ S.props={}; S.trash={}; s.docs.forEach(d=>{ const x=d.data(); if(x.trash) S.trash[d.id]=x; else S.props[d.id]=x; }); if(S.admin&&!S.purged){ S.purged=true; Object.keys(S.trash).forEach(k=>{ if(Date.now()-S.trash[k].trash>30*864e5) purgeProp(k); }); } names(Object.values(S.props).map(p=>p.createdBy)); S.ready=true; clearTimeout(timer); render(); },bad);
   db.collection('reqs').onSnapshot(s=>{ S.reqs=s.docs.map(d=>Object.assign({id:d.id},d.data())); if(S.tab==='rec'&&!S.open&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.rqf'))) render(); },()=>{});
