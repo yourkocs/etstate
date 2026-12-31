@@ -921,7 +921,7 @@ function lrow(r,b){ const n=npl(r), pct=r.appraisal&&r.minPrice?Math.round(r.min
 /* 사건번호로 수집 요청 (reqs/<id>): Claude가 공개 자료나 행크옥션에서 읽어 새 물건에 올립니다 */
 const COURTS='서울중앙지방법원,서울동부지방법원,서울서부지방법원,서울남부지방법원,서울북부지방법원,의정부지방법원,고양지원,남양주지원,인천지방법원,부천지원,수원지방법원,성남지원,여주지원,평택지원,안산지원,안양지원,춘천지방법원,강릉지원,원주지원,속초지원,영월지원,청주지방법원,충주지원,제천지원,영동지원,대전지방법원,홍성지원,논산지원,천안지원,공주지원,서산지원,대구지방법원,안동지원,경주지원,김천지원,상주지원,의성지원,영덕지원,포항지원,대구서부지원,부산지방법원,부산동부지원,부산서부지원,울산지방법원,창원지방법원,마산지원,진주지원,통영지원,밀양지원,거창지원,광주지방법원,목포지원,장흥지원,순천지원,해남지원,전주지방법원,군산지원,정읍지원,남원지원,제주지방법원'.split(',');
 const RQS={wait:['','수집 대기'],work:['acc','수집 중'],done:['good','수집 완료'],fail:['crit','수집 실패']};
-function reqBox(){ const q=S.rq||{}, y=new Date().getFullYear(), l=(S.reqs||[]).filter(r=>r.status!=='done'||Date.now()-(r.doneAt||r.at||0)<3*864e5).sort((a,b)=>(b.at||0)-(a.at||0));
+function caseReqBox(){ const q=S.rq||{}, y=new Date().getFullYear(), l=(S.reqs||[]).filter(r=>r.status!=='done'||Date.now()-(r.doneAt||r.at||0)<3*864e5).sort((a,b)=>(b.at||0)-(a.at||0));
   let h='<details class="trash reqbox"'+(S.rqOpen||l.length?' open':'')+'><summary>사건번호로 물건 넣기'+(l.filter(r=>r.status==='wait'||r.status==='work').length?' · 대기 '+l.filter(r=>r.status==='wait'||r.status==='work').length+'건':'')+'</summary>'+
    '<form data-form="req" class="rqf"><select id="rq-court" data-rq="court" aria-label="법원"><option value="">법원 선택</option>'+COURTS.map(c=>'<option'+(q.court===c?' selected':'')+'>'+c+'</option>').join('')+'</select>'+
    '<input id="rq-year" data-rq="year" type="number" inputmode="numeric" min="2015" max="'+(y+1)+'" value="'+esc(q.year||y)+'" aria-label="연도"><span>타경</span><input id="rq-no" data-rq="no" type="number" inputmode="numeric" placeholder="번호" value="'+esc(q.no||'')+'" aria-label="사건 번호"><button class="btn pri" type="submit">수집 요청</button></form>'+
@@ -933,7 +933,7 @@ function recView(){ const hp=hasPrefs(), narrow=hp&&!S.recAll; if(!narrow){ cons
   const groups={new:scope.filter(r=>isNew(r,b)),chg:scope.filter(r=>isChg(r,b)),all:scope};
   const seg=S.recSeg||(groups.new.length?'new':groups.chg.length?'chg':'all'); if(S.recs.length&&!S.recSeg) S.recSeg=seg;
   const l=groups[seg]||scope, md=b?(+b.slice(5,7))+'월 '+(+b.slice(8,10))+'일':'';
-  let h=reqBox()+'<div class="mybox"><div class="row between"><h2>'+esc(S.live?nm(S.me)+'님의 물건':'추천 물건')+'</h2><button class="btn" data-tab="prefs">'+(hp?'내 조건 바꾸기':'내 조건 설정')+'</button></div>'+
+  let h=caseReqBox()+'<div class="mybox"><div class="row between"><h2>'+esc(S.live?nm(S.me)+'님의 물건':'추천 물건')+'</h2><button class="btn" data-tab="prefs">'+(hp?'내 조건 바꾸기':'내 조건 설정')+'</button></div>'+
    (hp?'<p class="sub">내 조건: '+esc(sum.join(' · '))+'</p>':'<p class="sub">아직 내 조건이 없어 수집된 물건을 모두 보여 줍니다. 관심 지역과 용도를 정하면 맞는 물건만 추려집니다.</p>')+
    (b?'<p class="batch">최근 수집 '+md+' · 월·목 아침에 엄선 물건 최대 2건</p>':'')+'</div>';
   if(sel.length) h+='<div class="sec"><h2>엄선 물건</h2><span>기준을 모두 통과한 물건만, 한 번에 최대 2건</span></div><div class="cards">'+sel.map(recCard).join('')+'</div><div class="sec"><h2>그 밖의 물건</h2></div>';
