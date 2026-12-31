@@ -415,7 +415,7 @@ function render(force){
   const by=st=>list.filter(p=>st.includes(p.stage)).sort((a,b)=>((urgOn(b)?1:0)-(urgOn(a)?1:0))||(goN(b)-goN(a))||((a.saleDate||'9')<(b.saleDate||'9')?-1:1));
   const hot=st=>by(st).filter(p=>pending(p).length).length;
   $('nav').innerHTML=TABS.map(([k,l])=>{ let c='';
-    if(k==='rec'){ const bd=batchDay(); c='<span class="cnt">'+recBase().filter(r=>(!hasPrefs()||isMine(r)||r.pick)&&isNew(r,bd)).length+'</span>'; }
+    if(k==='rec'){ const bd=batchDay(); c='<span class="cnt">'+recBase().filter(r=>(!hasPrefs()||isMine(r)||r.pick||forMe(r))&&isNew(r,bd)).length+'</span>'; }
     if(k==='follow'){ const rn=rtNews().length; c='<span class="cnt'+(rn?' hot':'')+'">'+(rn||by(['done','pass']).length)+'</span>'; }
     if(k==='review'||k==='visit'||k==='bid'){ const n=k==='visit'?list.filter(vHas).length:by([k]).length,h=hot([k]); c='<span class="cnt'+(h?' hot':'')+'">'+(h||n)+'</span>'; }
     return '<button data-tab="'+k+'"'+(gstep>=0&&GUIDE[gstep][0]===k?' class="spot"':'')+' aria-current="'+(S.tab===k)+'">'+l+c+'</button>'; }).join('');
@@ -900,6 +900,7 @@ const allSkip=r=>S.members.length>0&&skipN(r)>=S.members.length;
 const REC_TYPES=['숙박시설','근린상가','근린주택','근린시설','오피스텔','아파트','빌라'];
 const LAND=['토지','임야','농지','전','답','대지','과수원','잡종지','공장','창고'];
 const regsOf=f=>String((f||{}).regions||'').split(/[,\s]+/).filter(Boolean);
+const forMe=r=>Array.isArray(r.for)&&r.for.includes(S.me), selMe=r=>!!r.sel&&(!Array.isArray(r.for)||!r.for.length||forMe(r));
 function hasPrefs(){ const f=S.prefs||{}; return !!(regsOf(f).length||(f.types||[]).length||f.maxPrice||f.minFails||f.nplOnly||f.amcOnly); }
 function regHit(r){ const g=regsOf(S.prefs); if(!g.length) return true; const w=((r.region||'')+' '+(r.addr||'')+' '+(r.lot||'')).split(/[\s,()]+/); return g.some(x=>w.some(y=>y.startsWith(x))); }
 function typeHit(r){ const t=(S.prefs||{}).types||[]; return !t.length||t.includes(subOf(r)); }
@@ -937,7 +938,7 @@ function caseReqBox(){ const q=S.rq||{}, y=new Date().getFullYear(), l=(S.reqs||
   if(l.length) h+=l.map(r=>'<div class="trow"><div><b>'+esc(r.caseNo||'')+'</b><span class="sub">'+esc(r.court||'')+(r.by?' · '+esc(nm(r.by)):'')+(r.msg?' · '+esc(r.msg):'')+'</span></div><span class="row"><span class="pill '+(RQS[r.status]||RQS.wait)[0]+'">'+(RQS[r.status]||RQS.wait)[1]+'</span><button class="btn" data-reqdel="'+esc(r.id)+'">지우기</button></span></div>').join('');
   return h+'</details>'; }
 function recView(){ const hp=hasPrefs(), narrow=hp&&!S.recAll; if(!narrow){ const rb=recBase(); if(rb.length&&!rb.some(useOK)) S.use='all'; } const all=narrow?recBase():recBase().filter(useOK), sum=prefSummary(), b=batchDay();
-  const sel=recBase().filter(r=>r.sel&&!isPast(r)), scope=(narrow?all.filter(r=>isMine(r)||r.pick):all).filter(r=>!(r.sel&&!isPast(r)));
+  const sel=recBase().filter(r=>selMe(r)&&!isPast(r)), scope=(narrow?all.filter(r=>isMine(r)||r.pick||forMe(r)):all).filter(r=>!(selMe(r)&&!isPast(r)));
   const groups={new:scope.filter(r=>isNew(r,b)),chg:scope.filter(r=>isChg(r,b)),all:scope};
   const seg=S.recSeg||(groups.new.length?'new':groups.chg.length?'chg':'all'); if(S.recs.length&&!S.recSeg) S.recSeg=seg;
   const l=groups[seg]||scope, md=b?(+b.slice(5,7))+'월 '+(+b.slice(8,10))+'일':'';
